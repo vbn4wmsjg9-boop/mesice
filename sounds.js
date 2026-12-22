@@ -1,4 +1,4 @@
-// Ušáček – zvukový engine (Web Audio syntéza, nic se nestahuje)
+// Měsíček – zvukový engine (Web Audio syntéza, nic se nestahuje)
 (function(){
 const LABELS={vitr:'Vítr',dest:'Déšť',hrom:'Hrom',bum:'Bouchnutí',zvonek:'Zvoneček',kroky:'Kroky',klepani:'Klepání',dvere:'Vrzání dveří',hodiny:'Hodiny',kohout:'Kohout',kdak:'Slepice',haf:'Pes',mnau:'Kočka',bu:'Kráva',chro:'Prasátko',meee:'Koza',pisk:'Myška',ptak:'Ptáci',sova:'Sova',bzz:'Včelka',cvrcek:'Cvrček',voda:'Potůček',kapka:'Kapka',bublani:'Bublání',ohen:'Oheň',krup:'Křupání',sekera:'Sekera',pop:'Puf',tah:'Táhnutí',smich:'Smích',kouzlo:'Kouzlo',housle:'Housličky',buben:'Buben',rolnicky:'Rolničky',koleda:'Koleda',fanfara:'Fanfára',vesele:'Veselá melodie',smutne:'Smutná melodie'};
 let ac,master,dry,wet,noise,pink,vol=0.8;

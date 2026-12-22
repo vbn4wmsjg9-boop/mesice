@@ -1,4 +1,4 @@
-// Ušáček – kreslené scény: pozadí + postavy. Značka v textu: {@pozadi:postava,postava}
+// Měsíček – kreslené scény: pozadí + postavy. Značka v textu: {@pozadi:postava,postava}
 (function(){
 const W=400,H=225;
 // ---------- people ----------

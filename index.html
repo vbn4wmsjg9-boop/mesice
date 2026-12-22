@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ušáček – pohádky, které poslouchají</title>
-<meta name="claude:search" content="Aplikace na předčítání pohádek nahlas: rodič čte, aplikace poslouchá hlas, sleduje text a u tučně vyznačených slov pustí zvukové efekty a hudbu. Knihovna dlouhých převyprávěných českých pohádek s věkem, délkou čtení a otázkami k povídání, filtry, hudební podkres, uspávanka s časovačem, písmo pro dyslektiky a editor vlastních ozvučených pohádek. Podobá se aplikacím typu interaktivní čtená kniha.">
+<title>Měsíček – pohádky na dobrou noc</title>
+<meta name="claude:search" content="Měsíček je aplikace na předčítání pohádek na dobrou noc: rodič čte nahlas, aplikace poslouchá hlas a u tučně vyznačených slov pouští zvuky a hudbu. Obsahuje pohádky s obrázky a kvízy, pohádku na přání, editor vlastních pohádek, uspávanku a offline režim. Podobá se interaktivním čteným knihám.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#1f4d43">
-<meta name="apple-mobile-web-app-title" content="Ušáček">
+<meta name="apple-mobile-web-app-title" content="Měsíček">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,8 +45,9 @@ header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #f
 </style>
 <header>
   <div class="logo">
-    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><ellipse cx="15" cy="13" rx="6" ry="12" fill="#fbf6ea" transform="rotate(-14 15 13)"/><ellipse cx="31" cy="13" rx="6" ry="12" fill="#fbf6ea" transform="rotate(14 31 13)"/><ellipse cx="15" cy="13" rx="2.6" ry="8" fill="#e5533d" transform="rotate(-14 15 13)"/><ellipse cx="31" cy="13" rx="2.6" ry="8" fill="#e5533d" transform="rotate(14 31 13)"/><circle cx="23" cy="30" r="13" fill="#fbf6ea"/><circle cx="18.5" cy="28" r="1.8" fill="#1f4d43"/><circle cx="27.5" cy="28" r="1.8" fill="#1f4d43"/><ellipse cx="23" cy="33" rx="2.4" ry="1.7" fill="#e5533d"/></svg>
-    <div><h1>Ušáček</h1><small>pohádky, které poslouchají</small></div>
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="cr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#cr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="31" r="2.6" fill="#e5533d" opacity=".55"/><path d="M14 36q3 1.6 6 0" stroke="#1f4d43" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M36 8l1.2 2.8 2.8 1.2-2.8 1.2L36 16l-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#fbf6ea"/><path d="M40 26l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fbf6ea"/><circle cx="31" cy="36" r="1.3" fill="#fbf6ea"/></svg>
+
+    <div><h1>Měsíček</h1><small>pohádky na dobrou noc</small></div>
   </div>
   <span id="stats"></span>
   <button id="install" hidden>Nainstalovat jako aplikaci</button>
@@ -87,8 +88,8 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 <main id="lib">
   <section class="hero">
     <div>
-      <h2>Čti nahlas, Ušáček zahraje zbytek.</h2>
-      <p>Zapni mikrofon a čti. Ušáček sleduje tvůj hlas a u <b>tučných slov</b> pustí vítr, zaklepání, kokrhání nebo muziku. Bez mikrofonu stačí klepnout na tučné slovo.</p>
+      <h2>Čti nahlas, Měsíček zahraje zbytek.</h2>
+      <p>Zapni mikrofon a čti. Měsíček sleduje tvůj hlas a u <b>tučných slov</b> pustí vítr, zaklepání, kokrhání nebo muziku. Bez mikrofonu stačí klepnout na tučné slovo.</p>
       <p class="note">Pohádky jsou převyprávěné lidové náměty. Zvířata a příroda jsou skutečné nahrávky, melodie a kouzla skládá aplikace sama. Dlouhé zvuky (podtržené tečkami) hrají několik vět, dokud je děj potřebuje.</p>
     </div>
     <svg viewBox="0 0 520 300" aria-hidden="true">
@@ -250,7 +251,7 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
     <button id="fsDown" aria-label="Menší písmo">A−</button><button id="fsUp" aria-label="Větší písmo">A+</button>
     <button id="dysBtn">Písmo pro dyslektiky</button>
     <button id="capsBtn">VELKÁ PÍSMENA</button>
-    <span class="note" style="flex-basis:100%">Jak rychle čteš? Ušáček se podle toho řídí, když sleduje hlas.</span>
+    <span class="note" style="flex-basis:100%">Jak rychle čteš? Měsíček se podle toho řídí, když sleduje hlas.</span>
     <button data-pace="slow">Čtu pomalu</button><button data-pace="normal">Normálně</button><button data-pace="fast">Čtu rychle</button>
     <span style="flex-basis:100%"></span>
     <button id="picBtn">Obrázky</button>
@@ -520,7 +521,7 @@ function setMic(on){listening=on;$('mic').classList.toggle('live',on);$('mic').q
 async function stopMic(){if(dict&&listening){try{await dict.stop()}catch(e){}}setMic(false)}
 $('mic').onclick=()=>{AU.init();
   if(!dict){const w=webSpeech();if(w)wire(w)}
-  if(!dict){st(navigator.standalone?'Z ikony na ploše iPhone poslouchání nepustí. Otevři Ušáčka v Safari, nebo čti a klepej na tučná slova, zvuky zahrají.':'Tento prohlížeč neumí rozpoznávat řeč. Zkus Safari na iPhonu, nebo Chrome či Edge. Zatím klepej na tučná slova, zvuky zahrají.');return}
+  if(!dict){st(navigator.standalone?'Z ikony na ploše iPhone poslouchání nepustí. Otevři Měsíčka v Safari, nebo čti a klepej na tučná slova, zvuky zahrají.':'Tento prohlížeč neumí rozpoznávat řeč. Zkus Safari na iPhonu, nebo Chrome či Edge. Zatím klepej na tučná slova, zvuky zahrají.');return}
   if(listening){stopMic();st('Pauza. Klepni znovu na mikrofon a pokračuj ve čtení.');return}
   const p=dict.start();consumed=0;lastHeard='';if(p&&p.then)p.then(()=>{},err=>{setMic(false);const r=String(err&&(err.code||err.message||err));st(r.includes('not_granted')||r.includes('NotAllowed')?'Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.':'Mikrofon se nepodařilo spustit, zkus to znovu.')});setMic(true);st('Poslouchám, začni číst…')};
 function wire(d){dict=d;
@@ -588,12 +589,12 @@ function mergeIn(d){if(!d||typeof d!=='object')return 0;let n=0;
   favs=un(favs,d.favs);done=un(done,d.done);quizDone=un(quizDone,d.quizDone);
   LS.set('usacek.mine',mine);LS.set('usacek.fav',favs);LS.set('usacek.done',done);LS.set('usacek.quiz',quizDone);renderLib();return n}
 $('expBtn').onclick=async()=>{const txt=backup();
-  if(!inClaude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='usacek-zaloha.json';document.body.appendChild(a);a.click();a.remove();$('syncMsg').textContent='Záloha je stažená jako soubor usacek-zaloha.json. Na druhém zařízení ji otevři přes „Obnovit ze souboru“.';return}catch(e){}}
+  if(!inClaude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='mesicek-zaloha.json';document.body.appendChild(a);a.click();a.remove();$('syncMsg').textContent='Záloha je stažená jako soubor mesicek-zaloha.json. Na druhém zařízení ji otevři přes „Obnovit ze souboru“.';return}catch(e){}}
   try{await navigator.clipboard.writeText(txt);$('syncMsg').textContent='Záloha je zkopírovaná. Pošli si ji (třeba zprávou) a na druhém zařízení ji vlož přes „Vložit zálohu jako text“.'}
   catch(e){$('pasteBox').hidden=false;$('pasteBox').value=txt;$('pasteBox').select();$('syncMsg').textContent='Zálohu označ a zkopíruj z pole níže.'}};
-$('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=mergeIn(JSON.parse(await f.text()));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}. Oblíbené a hvězdičky jsou spojené.`;SYNC.all()}catch(err){$('syncMsg').textContent='Tenhle soubor není záloha Ušáčka.'}e.target.value=''};
+$('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=mergeIn(JSON.parse(await f.text()));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}. Oblíbené a hvězdičky jsou spojené.`;SYNC.all()}catch(err){$('syncMsg').textContent='Tenhle soubor není záloha Měsíčka.'}e.target.value=''};
 $('pasteBtn').onclick=()=>{const box=$('pasteBox');if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();$('syncMsg').textContent='Vlož zálohu do pole a klepni na tlačítko znovu.';return}
-  try{const n=mergeIn(JSON.parse(box.value));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}.`;box.value='';box.hidden=true;SYNC.all()}catch(e){$('syncMsg').textContent='Tohle není záloha Ušáčka.'}};
+  try{const n=mergeIn(JSON.parse(box.value));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}.`;box.value='';box.hidden=true;SYNC.all()}catch(e){$('syncMsg').textContent='Tohle není záloha Měsíčka.'}};
 // in Claude: stories, favourites and stars follow the signed-in person across devices
 const SYNC={col:null,ready:false,put(st){if(!this.col)return;try{const o={...st};delete o.syncedAt;this.col.doc(st.id).set(JSON.parse(JSON.stringify(o))).catch(()=>{})}catch(e){}},
   del(id){if(this.col)try{this.col.doc(id).delete().catch(()=>{})}catch(e){}},

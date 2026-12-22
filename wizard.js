@@ -1,4 +1,4 @@
-// Ušáček – pohádka na přání: generátor bez internetu + zadání pro Clauda
+// Měsíček – pohádka na přání: generátor bez internetu + zadání pro Clauda
 (function(){
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 // ---------- Czech name forms ----------

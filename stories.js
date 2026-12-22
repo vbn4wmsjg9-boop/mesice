@@ -1,4 +1,4 @@
-// Ušáček – pohádky (převyprávěné lidové náměty a vlastní příběhy).
+// Měsíček – pohádky (převyprávěné lidové náměty a vlastní příběhy).
 // {zvuk} krátký zvuk po slově, {+zvuk} začne dlouhý zvuk, {-zvuk} ho nechá doznít, {@pozadi:postavy} obrázek scény.
 window.USACEK_STORIES=[];
 (function(S){

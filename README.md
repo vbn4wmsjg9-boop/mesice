@@ -1,6 +1,6 @@
-# Ušáček – pohádky, které poslouchají
+# Měsíček – pohádky na dobrou noc
 
-Webová aplikace na předčítání pohádek nahlas. Poslouchá, co čteš, a u tučně vyznačených slov pouští zvuky. U některých míst hrají dlouhé zvuky na pozadí, například šumění potůčku.
+Webová aplikace na předčítání pohádek na dobrou noc. Poslouchá, co čteš, a u tučně vyznačených slov pouští zvuky. U některých míst hrají dlouhé zvuky na pozadí, například šumění potůčku.
 
 - 8 pohádek se zvuky, obrázky ke scénám a kvízem
 - pohádka na přání a editor vlastních pohádek
