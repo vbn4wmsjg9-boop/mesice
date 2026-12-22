@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ušáček – pohádky, které poslouchají</title>
+<meta name="claude:search" content="Aplikace na předčítání pohádek nahlas: rodič čte, aplikace poslouchá hlas, sleduje text a u tučně vyznačených slov pustí zvukové efekty a hudbu. Knihovna dlouhých převyprávěných českých pohádek s věkem, délkou čtení a otázkami k povídání, filtry, hudební podkres, uspávanka s časovačem, písmo pro dyslektiky a editor vlastních ozvučených pohádek. Podobá se aplikacím typu interaktivní čtená kniha.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1f4d43">
+<meta name="apple-mobile-web-app-title" content="Ušáček">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800&family=Lexend:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ea,#14201d);--card:light-dark(#fff,#1c2b27);--ink:light-dark(#1d2a27,#f3ecdc);--mute:light-dark(#5d6a66,#a9b3ad);--f:#1f4d43;--f2:#2c6a5c;--a:#e5533d;--line:light-dark(#e6dcc6,#2d3f3a);--hl:light-dark(#ffe2a8,#5a4520)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.w:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.pri{background:var(--a);color:#fff;box-shadow:none}
+.btnlike{display:inline-flex;align-items:center;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);font-weight:700}
+.on{background:var(--f);color:#fff;box-shadow:none}
+.badge{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--f);color:#fbf6ea;padding:max(12px,env(safe-area-inset-top)) max(16px,calc(50% - 600px)) 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+header h1{font-size:30px}
+header small{display:block;font-size:14px;opacity:.8;font-family:Nunito,system-ui,sans-serif}
+body.reading header{display:none}
+header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55}
+#stats{font-size:14px;font-weight:700;background:#ffffff1f;padding:6px 12px;border-radius:999px}
+</style>
+<header>
+  <div class="logo">
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><ellipse cx="15" cy="13" rx="6" ry="12" fill="#fbf6ea" transform="rotate(-14 15 13)"/><ellipse cx="31" cy="13" rx="6" ry="12" fill="#fbf6ea" transform="rotate(14 31 13)"/><ellipse cx="15" cy="13" rx="2.6" ry="8" fill="#e5533d" transform="rotate(-14 15 13)"/><ellipse cx="31" cy="13" rx="2.6" ry="8" fill="#e5533d" transform="rotate(14 31 13)"/><circle cx="23" cy="30" r="13" fill="#fbf6ea"/><circle cx="18.5" cy="28" r="1.8" fill="#1f4d43"/><circle cx="27.5" cy="28" r="1.8" fill="#1f4d43"/><ellipse cx="23" cy="33" rx="2.4" ry="1.7" fill="#e5533d"/></svg>
+    <div><h1>Ušáček</h1><small>pohádky, které poslouchají</small></div>
+  </div>
+  <span id="stats"></span>
+  <button id="install" hidden>Nainstalovat jako aplikaci</button>
+  <button id="wishBtn">Pohádka na přání</button>
+  <button id="newStory">Nová pohádka</button>
+</header>
+
+<style>
+#lib{padding:24px max(16px,calc(50% - 600px)) 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;margin-bottom:24px}
+.hero h2{font-size:clamp(32px,5vw,50px)}
+.hero p{color:var(--mute);max-width:60ch}
+.hero svg{width:100%;height:auto;border-radius:24px}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{order:-1;max-height:200px}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 18px}
+.tools button,.tools select{min-height:40px;padding:0 14px;font-size:15px}
+.tools .sp{flex:1 1 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.book{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;position:relative}
+.book .cov{aspect-ratio:16/10;display:block;width:100%;cursor:pointer}
+.book .bd{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.book h3{font-size:23px}
+.book p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.book .meta{display:flex;gap:6px;flex-wrap:wrap}
+.book .row{display:flex;gap:8px;flex-wrap:wrap}
+.book .row button{min-height:40px;padding:0 14px;font-size:15px}
+.fav{min-height:44px;width:44px;padding:0;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.fav svg{fill:none;stroke:var(--a);stroke-width:2}
+.fav.is svg{fill:var(--a)}
+.book .fav{position:absolute;top:10px;left:10px;box-shadow:0 1px 4px #0003}
+.book .done{position:absolute;top:10px;right:10px;background:#fbf6ea;color:var(--f);border-radius:999px;font-weight:800;font-size:13px;padding:4px 10px}
+h2.sec{font-size:28px;margin:34px 0 10px}
+.pal{display:flex;flex-wrap:wrap;gap:8px}
+.pal button{min-height:40px;padding:0 14px;font-size:15px}
+.pal button.play{background:var(--a);color:#fff;box-shadow:none}
+.empty{color:var(--mute);padding:20px 0}
+</style>
+<main id="lib">
+  <section class="hero">
+    <div>
+      <h2>Čti nahlas, Ušáček zahraje zbytek.</h2>
+      <p>Zapni mikrofon a čti. Ušáček sleduje tvůj hlas a u <b>tučných slov</b> pustí vítr, zaklepání, kokrhání nebo muziku. Bez mikrofonu stačí klepnout na tučné slovo.</p>
+      <p class="note">Pohádky jsou převyprávěné lidové náměty. Zvířata a příroda jsou skutečné nahrávky, melodie a kouzla skládá aplikace sama. Dlouhé zvuky (podtržené tečkami) hrají několik vět, dokud je děj potřebuje.</p>
+    </div>
+    <svg viewBox="0 0 520 300" aria-hidden="true">
+      <rect width="520" height="300" fill="#1f4d43"/>
+      <circle cx="420" cy="70" r="34" fill="#fbf6ea"/><circle cx="436" cy="60" r="30" fill="#1f4d43"/>
+      <g fill="#2c6a5c"><path d="M40 300 90 120 140 300Z"/><path d="M110 300 170 90 230 300Z"/><path d="M380 300 440 130 500 300Z"/></g>
+      <path d="M0 250Q140 225 260 245T520 240V300H0Z" fill="#173d35"/>
+      <g transform="translate(220 140)"><path d="M0 70V30L45 0L90 30V70Z" fill="#c9844a"/><path d="M-8 34 45 -6 98 34" stroke="#fbf6ea" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="2 12"/><rect x="34" y="40" width="22" height="30" rx="11" fill="#7a4523"/><circle cx="20" cy="38" r="7" fill="#ffe2a8"/><circle cx="70" cy="38" r="7" fill="#ffe2a8"/></g>
+      <g fill="none" stroke="#e5533d" stroke-width="5" stroke-linecap="round"><path d="M330 150q14 14 0 28"/><path d="M346 138q24 26 0 52"/><path d="M362 126q34 38 0 76"/></g>
+      <g fill="#fbf6ea"><circle cx="70" cy="40" r="2"/><circle cx="250" cy="30" r="2"/><circle cx="330" cy="60" r="1.6"/><circle cx="160" cy="50" r="1.6"/></g>
+    </svg>
+  </section>
+  <div class="tools">
+    <label class="note" for="sort">Řadit</label>
+    <select id="sort"><option value="">Doporučené</option><option value="fav">Oblíbené nahoře</option><option value="short">Nejkratší</option><option value="long">Nejdelší</option><option value="az">Podle abecedy</option></select>
+  </div>
+  <div class="grid" id="books"></div>
+  <h2 class="sec">Zvuková paleta</h2>
+  <p class="note">Klepni a poslechni si. Stejné zvuky vložíš i do vlastních pohádek.</p>
+  <div class="pal" id="palLib"></div>
+  <h3 style="font-size:22px;margin:22px 0 8px">Dlouhé zvuky</h3>
+  <p class="note">Hrají, dokud je nevypneš. V pohádce začnou u jednoho slova a plynule dozní o pár vět dál.</p>
+  <div class="pal" id="palLoop"></div>
+<style>
+.credits{margin-top:34px;font-size:15px;color:var(--mute)}
+.credits summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.credits ul{padding-inline-start:20px;line-height:1.7}
+.credits a{color:var(--ink)}
+</style>
+<style>
+.sync{margin-top:34px;padding:18px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.sync h3{font-size:22px;margin-bottom:6px}
+.sync .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sync textarea{width:100%;min-height:70px;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px;margin-top:8px}
+</style>
+<section class="sync" aria-labelledby="syncH">
+  <h3 id="syncH">Pohádky na všech zařízeních</h3>
+  <p class="note" id="syncState">Vlastní pohádky, oblíbené a hvězdičky se ukládají v tomhle prohlížeči. Na jiné zařízení je přeneseš zálohou.</p>
+  <div class="row"><button id="expBtn">Zálohovat</button><label class="btnlike"><input type="file" id="impFile" accept=".json,.txt,application/json" hidden><span>Obnovit ze souboru</span></label><button id="pasteBtn">Vložit zálohu jako text</button></div>
+  <textarea id="pasteBox" hidden placeholder="Sem vlož zkopírovanou zálohu a klepni znovu na „Vložit zálohu jako text“."></textarea>
+  <p class="note" id="syncMsg" aria-live="polite"></p>
+</section>
+<details class="credits">
+  <summary>Autoři zvuků</summary>
+  <p>Zvuky zvířat a přírody jsou skutečné nahrávky z Wikimedia Commons. Pro aplikaci byly zkrácené, ztišené a u dlouhých zvuků upravené na plynulou smyčku. Upravené nahrávky se šíří pod stejnou licencí jako originál (CC BY-SA). Ostatní zvuky a melodie skládá aplikace sama.</p>
+  <ul>
+<li><b>Kohout:</b> <a href="https://commons.wikimedia.org/wiki/File:Rooster_crowing.ogg">Rooster crowing.ogg</a>, Filo gèn&#x27;, CC BY-SA 4.0</li>
+<li><b>Slepice:</b> <a href="https://commons.wikimedia.org/wiki/File:Chickens_demanding_food.ogg">Chickens demanding food.ogg</a>, alys (pdsounds.org), volné dílo</li>
+<li><b>Prasátko:</b> <a href="https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg">Pig grunt - Erdie.ogg</a>, erdie (Freesound), CC BY 3.0</li>
+<li><b>Prasátko:</b> <a href="https://commons.wikimedia.org/wiki/File:Mudchute_pig_1.ogg">Mudchute pig 1.ogg</a>, Secretlondon, CC BY-SA 3.0</li>
+<li><b>Prasátko:</b> <a href="https://commons.wikimedia.org/wiki/File:Mudchute_pig_2.ogg">Mudchute pig 2.ogg</a>, Secretlondon, CC BY-SA 3.0</li>
+<li><b>Kráva:</b> <a href="https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg">Single Cow Moo.ogg</a>, MichaeltheFox8621, CC BY-SA 4.0</li>
+<li><b>Pes:</b> <a href="https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg">Barking of a dog.ogg</a>, Amada44, CC BY-SA 3.0</li>
+<li><b>Kočka:</b> <a href="https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus.ogg">Felis silvestris catus.ogg</a>, Jeanot, CC BY-SA 2.5</li>
+<li><b>Koza:</b> <a href="https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg">Herd of goats bleating.ogg</a>, stephan (pdsounds.org), volné dílo</li>
+<li><b>Sova:</b> <a href="https://commons.wikimedia.org/wiki/File:Waldkauz.ogg">Waldkauz.ogg</a>, Jugrü, CC BY-SA 3.0</li>
+<li><b>Ptáci, zpívající les:</b> <a href="https://commons.wikimedia.org/wiki/File:Male_Blackbird_song_01.ogg">Male Blackbird song 01.ogg</a>, Tony Wills, CC BY-SA 3.0</li>
+<li><b>Včelka:</b> <a href="https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg">Bombus buzz.ogg</a>, Mysid, volné dílo</li>
+<li><b>Cvrček, cvrčci v noci:</b> <a href="https://commons.wikimedia.org/wiki/File:Field_cricket_Gryllus_pennsylvanicus.ogg">Field cricket Gryllus pennsylvanicus.ogg</a>, Thatcher, CC BY-SA 3.0</li>
+<li><b>Vrzání dveří:</b> <a href="https://commons.wikimedia.org/wiki/File:Squeaky_door.ogg">Squeaky door.ogg</a>, leonmire (pdsounds.org), volné dílo</li>
+<li><b>Klepání:</b> <a href="https://commons.wikimedia.org/wiki/File:Knocking_on_wood_or_door.ogg">Knocking on wood or door.ogg</a>, stephan (pdsounds.org), volné dílo</li>
+<li><b>Kroky:</b> <a href="https://commons.wikimedia.org/wiki/File:ZapSibAudio-Steps.ogg">ZapSibAudio-Steps.ogg</a>, MaksimPinigin, CC BY-SA 4.0</li>
+<li><b>Vítr:</b> <a href="https://commons.wikimedia.org/wiki/File:Wind_in_Swedish_pine_forest_at_25_mps.ogg">Wind in Swedish pine forest at 25 mps.ogg</a>, W.carter, CC BY-SA 4.0</li>
+<li><b>Vánice:</b> <a href="https://commons.wikimedia.org/wiki/File:Howling_wind.ogg">Howling wind.ogg</a>, Tvabutzku1234, CC0 (volné dílo)</li>
+<li><b>Hrom:</b> <a href="https://commons.wikimedia.org/wiki/File:Thunder.ogg">Thunder.ogg</a>, Bidgee, CC BY 3.0</li>
+<li><b>Déšť:</b> <a href="https://commons.wikimedia.org/wiki/File:Rain.ogg">Rain.ogg</a>, ジダネ, volné dílo</li>
+<li><b>Potůček:</b> <a href="https://commons.wikimedia.org/wiki/File:Hemlock_stream.ogg">Hemlock stream.ogg</a>, Dirtslayer, volné dílo</li>
+<li><b>Oheň:</b> <a href="https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg">Campfire sound ambience.ogg</a>, Glaneur de sons (Freesound), CC BY 3.0</li>
+  </ul>
+  <p>Licence: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs">CC BY-SA</a>, <a href="https://creativecommons.org/licenses/by/3.0/deed.cs">CC BY</a>.</p>
+</details>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#0009;z-index:20;display:grid;place-items:center;padding:16px}
+.pan{background:var(--bg);border-radius:24px;width:min(860px,100%);max-height:92vh;overflow:auto;padding:22px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px}
+.det svg{width:100%;height:auto;border-radius:18px}
+.det h2{font-size:36px;margin-bottom:8px}
+.det ul{padding-inline-start:20px;margin:6px 0 14px}
+.det .acts,.pan .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:640px){.det{grid-template-columns:minmax(0,1fr)}}
+.pan label{display:block;font-weight:700;margin:12px 0 6px}
+.pan input,.pan textarea,.pan select{width:100%;font:16px/1.6 Nunito,sans-serif;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.pan textarea{min-height:240px;resize:vertical}
+.pan .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pan .pal button{min-height:36px;font-size:14px}
+</style>
+<div class="ov" id="detOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="det">
+  <div id="dCov"></div>
+  <div>
+    <h2 id="dT"></h2>
+    <div class="meta" id="dMeta"></div>
+    <p id="dD"></p>
+    <b>O čem si pak povídat</b>
+    <ul id="dQ"></ul>
+    <div class="acts"><button class="pri" id="dRead">Číst pohádku</button><button id="dFav"></button><button id="dEdit" hidden>Upravit</button><button id="dDel" hidden>Smazat</button><button id="dClose">Zavřít</button></div>
+  </div>
+</div></div></div>
+
+<style>
+#reader{padding:0 0 130px}
+.rbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);padding:max(10px,env(safe-area-inset-top)) max(16px,calc(50% - 600px)) 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rbar h2{font-size:24px;margin-inline-end:auto}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex-basis:100%}
+.prog i{display:block;height:100%;width:0;background:var(--a);transition:width .3s}
+.mic{background:var(--f);color:#fff;box-shadow:none;display:flex;align-items:center;gap:8px}
+.mic.live{background:var(--a);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #e5533d33}}
+.opts{max-width:760px;margin:12px auto 0;padding:14px 18px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts button{min-height:40px;padding:0 14px;font-size:15px}
+.text{max-width:760px;margin:24px auto 0;padding:0 18px;font-size:calc(var(--fs,25px));line-height:1.75}
+.text p{margin:0 0 1.1em}
+.scene{margin:.4em 0 1em;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.scene svg{display:block;width:100%;height:auto}
+.text.nopics .scene{display:none}
+.scene .ch{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.cov svg{display:block;width:100%;height:100%}
+.text.dys{font-family:Lexend,Nunito,sans-serif;letter-spacing:.02em;word-spacing:.12em}
+.text.caps{text-transform:uppercase;letter-spacing:.04em}
+.w{border-radius:8px;padding:1px 2px;cursor:pointer;transition:background .2s,color .2s}
+.w.done{color:var(--mute)}
+.w.cur{background:var(--hl);color:var(--ink)}
+.w.snd{font-weight:800;color:var(--a)}
+.w.lp{text-decoration:underline dotted var(--a) 3px;text-underline-offset:7px}
+#loopInfo{font-size:14px;font-weight:700;background:#ffffff26;padding:6px 12px;border-radius:999px}
+.w.snd.done{color:light-dark(#b98a80,#a36f66)}
+.status{max-width:760px;margin:14px auto 0;padding:0 18px;font-size:15px;color:var(--mute);min-height:24px}
+.heard{font-style:italic}
+.endc{max-width:760px;margin:10px auto;padding:22px 18px;background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line)}
+.endc h3{font-size:34px;color:var(--a);margin-bottom:8px}
+.endc ul{padding-inline-start:20px}
+.endc .acts{display:flex;gap:10px;flex-wrap:wrap}
+.dock{position:fixed;inset:auto 0 0 0;background:var(--f);color:#fbf6ea;padding:10px max(16px,calc(50% - 600px)) max(10px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:6}
+.dock label{display:flex;align-items:center;gap:8px;font-size:15px}
+.dock input[type=range]{width:110px;accent-color:var(--a)}
+.dock button,.dock select{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55;min-height:40px;font-size:15px}
+.dock select option{color:#1d2a27}
+.dock button.on{background:#fbf6ea;color:var(--f)}
+.dock .sp{margin-inline-start:auto;font-size:13px;opacity:.8}
+@media (hover:none),(max-width:600px){.dock .sp{display:none}}
+@media (pointer:coarse){.dock .vlw{display:none}}
+@media (max-width:600px){.dock{gap:8px}.dock .vl{display:none}.dock select,.dock button{min-height:40px;padding:0 12px}#loopInfo{flex-basis:100%;text-align:center}#reader{padding-bottom:150px}
+ .rbar h2{font-size:21px}.rbar{gap:8px}.hero{gap:14px;margin-bottom:14px}.hero svg{max-height:150px}.hero .note{display:none}.hero h2{font-size:30px}}
+body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--line:#24332e;--hl:#4a3a1c;background:var(--bg);color:var(--ink);min-height:100vh}
+</style>
+<section id="reader" hidden>
+  <div class="rbar">
+    <button id="back">Zpět</button>
+    <h2 id="rTitle"></h2>
+    <span id="rFav"></span>
+    <button id="optBtn" aria-expanded="false">Aa</button>
+    <button id="restart">Od začátku</button>
+    <button class="mic" id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0Zm6 8h2v3h-2Z"/></svg><span>Čtu nahlas</span></button>
+    <div class="prog"><i id="progI"></i></div>
+  </div>
+  <div class="opts" id="opts" hidden>
+    <button id="fsDown" aria-label="Menší písmo">A−</button><button id="fsUp" aria-label="Větší písmo">A+</button>
+    <button id="dysBtn">Písmo pro dyslektiky</button>
+    <button id="capsBtn">VELKÁ PÍSMENA</button>
+    <span class="note" style="flex-basis:100%">Jak rychle čteš? Ušáček se podle toho řídí, když sleduje hlas.</span>
+    <button data-pace="slow">Čtu pomalu</button><button data-pace="normal">Normálně</button><button data-pace="fast">Čtu rychle</button>
+    <span style="flex-basis:100%"></span>
+    <button id="picBtn">Obrázky</button>
+    <button id="nightBtn">Noční čtení</button>
+    <span class="note">Noční čtení ztlumí zvuky a ztmaví stránku.</span>
+  </div>
+  <div class="status" id="status">Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.</div>
+  <div class="text" id="text"></div>
+  <div class="endc" id="endc" hidden>
+    <h3>Zazvonil zvonec a pohádky je konec.</h3>
+    <p id="badgeMsg"></p>
+    <b>O čem si teď povídat</b>
+    <ul id="endQ"></ul>
+    <div class="acts"><button class="pri" id="quizBtn" hidden>Kvíz: 3 otázky</button><button id="lullBtn2">Uspávanka na 10 minut</button><button id="nextBtn">Další pohádka</button><button id="again">Číst znovu</button></div>
+  </div>
+  <div class="dock">
+    <label>Podkres <select id="mood"></select></label>
+    <label class="vlw"><span class="vl">Hlasitost</span> <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+    <button id="lullBtn">Uspávanka</button>
+    <span id="loopInfo" hidden></span>
+    <span class="sp">Mezerník: další věta · šipka vpravo: další slovo</span>
+  </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:8px 0 4px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);min-height:auto;font-weight:700;font-size:15px}
+.tile svg{width:100%;height:auto;max-height:90px}
+.tile.sel{box-shadow:inset 0 0 0 3px var(--a);background:light-dark(#fff1ea,#3a2620)}
+.tiles.txt .tile{padding:14px 10px}
+.wrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.wrow input{flex:1 1 160px}
+#wishMsg{min-height:22px}
+.qz h2{font-size:28px;margin-bottom:6px}
+.qz .qq{font-size:22px;font-weight:700;margin:12px 0}
+.qz .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qz .tile{font-size:16px}
+.qz .tile.ok{box-shadow:inset 0 0 0 4px #3d9a5a;background:light-dark(#e7f6ea,#1f3a28)}
+.qz .tile.no{box-shadow:inset 0 0 0 4px var(--a);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qz .ttxt{font-size:30px;font-weight:800;padding:18px 0;font-family:"Baloo 2",Nunito,sans-serif}
+.stars{color:#e0a020;font-weight:800}
+</style>
+<div class="ov" id="wishOv" hidden>
+  <div class="pan" role="dialog" aria-modal="true" aria-labelledby="wishH">
+    <h2 id="wishH" style="font-size:30px">Pohádka na přání</h2>
+    <p class="note">Vyber hrdinu, místo a co se má stát. Pohádka se pak otevře v editoru, kde ji můžeš ještě upravit a uložit.</p>
+    <label>Kdo je hrdina?</label><div class="tiles" id="wHero"></div>
+    <div class="wrow"><input id="wName" placeholder="Vlastní jméno (nepovinné), třeba Anička" aria-label="Vlastní jméno hrdiny"><select id="wGender" aria-label="Je to kluk, nebo holka?"><option value="">kluk / holka podle hrdiny</option><option value="m">je to kluk</option><option value="f">je to holka</option></select></div>
+    <label>Kde se to odehrává?</label><div class="tiles" id="wPlace"></div>
+    <label>Co se stane?</label><div class="tiles txt" id="wPlot"></div>
+    <label>Jak dlouhá?</label><div class="tiles txt" id="wLen"></div>
+    <label for="wMoral">Ponaučení</label><select id="wMoral"></select>
+    <p class="note" id="wishMsg" aria-live="polite"></p>
+    <div class="acts" style="justify-content:flex-end"><button id="wishCancel">Zrušit</button><button id="wishGen">Vymyslet hned</button><button class="pri" id="wishClaude" hidden>Napsat s Claudem</button></div>
+  </div>
+</div>
+<div class="ov" id="qzOv" hidden>
+  <div class="pan qz" role="dialog" aria-modal="true" aria-labelledby="qzH">
+    <h2 id="qzH">Kvíz</h2><p class="note" id="qzProg"></p>
+    <div class="qq" id="qzQ"></div>
+    <div class="tiles" id="qzO"></div>
+    <div class="acts" style="justify-content:flex-end"><button id="qzClose">Zavřít</button></div>
+  </div>
+</div>
+<div class="ov" id="edOv" hidden>
+  <div class="pan" role="dialog" aria-modal="true" aria-labelledby="edH">
+    <h2 id="edH" style="font-size:30px">Nová pohádka</h2>
+    <label for="edT">Název</label>
+    <input id="edT" placeholder="Jak se jmenuje tvoje pohádka?">
+    <label for="edMood">Podkres</label><select id="edMood"></select>
+    <label for="edX">Text pohádky</label>
+    <p class="note">Odstavce odděl prázdným řádkem. Zvuk vložíš tlačítkem níže: objeví se jako {vitr} a slovo před ním bude tučné. Zvuk zahraje, jakmile ho přečteš.</p>
+    <textarea id="edX"></textarea>
+    <label>Vložit zvuk</label>
+    <div class="pal" id="palEd"></div>
+    <label>Vložit dlouhý zvuk</label>
+    <p class="note">Tlačítko „začít“ vloží např. {+potok}: šumění začne u slova před ním. Tlačítko „ztišit“ vloží {-potok}: o pár vět dál tam zvuk plynule dozní. Když ztišení nevložíš, hraje do konce pohádky.</p>
+    <div class="pal" id="palEdLoop"></div>
+    <label>Vložit obrázek scény</label>
+    <p class="note">Obrázek se ukáže nad odstavcem, do kterého ho vložíš. Vyber pozadí a až tři postavy.</p>
+    <div class="pal" id="scPick"><select id="scBg" aria-label="Pozadí"></select><select id="scC1" aria-label="Postava 1"></select><select id="scC2" aria-label="Postava 2"></select><select id="scC3" aria-label="Postava 3"></select><button id="scIns">Vložit obrázek</button></div>
+    <div id="scPrev" style="max-width:320px;margin-top:8px;border-radius:14px;overflow:hidden"></div>
+    <label for="edQ">Otázky k povídání (každá na nový řádek)</label>
+    <textarea id="edQ" style="min-height:90px"></textarea>
+    <div class="acts" style="justify-content:flex-end"><button id="edCancel">Zrušit</button><button class="pri" id="edSave">Uložit pohádku</button></div>
+  </div>
+</div>
+
+<script src="stories.js"></script>
+<script src="sounds.js"></script>
+<script src="scenes.js"></script>
+<script src="wizard.js"></script>
+<script>
+{
+const SC=window.USACEK_SCENES,AU=window.USACEK_AUDIO,SOUNDS=AU.LABELS,STORIES=window.USACEK_STORIES;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mine=LS.get('usacek.mine',[]).map(s=>({cat:'Moje pohádky',age:'3+',mood:'',q:[],...s}));
+let done=LS.get('usacek.done',[]),prefs=LS.get('usacek.prefs',{fs:innerWidth<600?22:25,dys:false,caps:false,night:false,pics:true,pace:'normal'});
+const all=()=>STORIES.concat(mine);
+const minutes=s=>Math.max(2,Math.round(s.x.replace(/\{[@+-]?[\w,:]+\}/g,'').split(/\s+/).length/95));
+const nsnd=s=>(s.x.match(/\{\+?\w+\}/g)||[]).length;
+
+const COVERS={
+budulinek:`<rect width="320" height="200" fill="#1f4d43"/><path d="M0 160Q160 140 320 165V200H0Z" fill="#173d35"/><path d="M70 150q60-90 150-70q-40 10-50 40q30-30 70-10q-50 10-60 60z" fill="#e8893a"/><path d="M220 80q30-5 40 20q-25-10-40-5z" fill="#fbf6ea"/><circle cx="105" cy="118" r="24" fill="#e8893a"/><path d="M88 100l-6-22 18 12zM122 100l6-22-18 12z" fill="#e8893a"/><circle cx="98" cy="115" r="3" fill="#1d2a27"/><circle cx="114" cy="115" r="3" fill="#1d2a27"/><circle cx="106" cy="126" r="3.5" fill="#1d2a27"/>`,
+kohoutek:`<rect width="320" height="200" fill="#e5533d"/><path d="M0 170H320V200H0Z" fill="#b8402e"/><ellipse cx="130" cy="120" rx="46" ry="36" fill="#fbf6ea"/><circle cx="160" cy="80" r="20" fill="#fbf6ea"/><path d="M150 62q4-18 12-6q6-14 12 2q8-8 8 6z" fill="#1f4d43"/><path d="M178 80l16 5-16 5z" fill="#f2b84b"/><circle cx="164" cy="77" r="3" fill="#1d2a27"/><path d="M86 110q-30-40-10-60q10 30 24 40" fill="#1f4d43"/><ellipse cx="240" cy="140" rx="30" ry="24" fill="#c9844a"/><circle cx="262" cy="118" r="13" fill="#c9844a"/><path d="M274 118l10 4-10 4z" fill="#f2b84b"/>`,
+chaloupka:`<rect width="320" height="200" fill="#1f4d43"/><circle cx="270" cy="40" r="18" fill="#fbf6ea"/><g fill="#2c6a5c"><path d="M20 200 60 70 100 200Z"/><path d="M240 200 280 90 320 200Z"/></g><path d="M100 180V110L160 70L220 110V180Z" fill="#c9844a"/><path d="M90 114 160 64 230 114" stroke="#fbf6ea" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="3 14"/><rect x="146" y="130" width="28" height="50" rx="14" fill="#7a4523"/><circle cx="125" cy="128" r="10" fill="#ffe2a8"/><circle cx="195" cy="128" r="10" fill="#ffe2a8"/><g fill="#e5533d"><circle cx="112" cy="166" r="5"/><circle cx="206" cy="166" r="5"/><circle cx="160" cy="98" r="5"/></g>`,
+repa:`<rect width="320" height="200" fill="#f2b84b"/><path d="M0 140H320V200H0Z" fill="#7a4523"/><path d="M160 140q-50 0-40 40q20 30 40 20q20 10 40-20q10-40-40-40z" fill="#b8326a"/><g fill="#1f4d43"><path d="M160 140q-40-60-20-90q10 40 20 90z"/><path d="M160 140q10-80 40-90q-20 50-40 90z"/><path d="M160 140q-60-30-70-60q40 20 70 60z"/></g><circle cx="270" cy="40" r="22" fill="#fbf6ea"/>`,
+mesicky:`<rect width="320" height="200" fill="#24435c"/><g fill="#fbf6ea"><circle cx="40" cy="30" r="2"/><circle cx="120" cy="20" r="2"/><circle cx="280" cy="35" r="2"/><circle cx="210" cy="15" r="1.6"/></g><path d="M0 200 120 90 200 140 320 70V200Z" fill="#e9eef2"/><path d="M120 90 150 118 135 120z" fill="#fff"/><g transform="translate(160 150)"><path d="M-22 10q22-60 44 0z" fill="#e5533d"/><path d="M-12 10q12-34 24 0z" fill="#f2b84b"/></g><g fill="#1f4d43">${[0,1,2,3,4,5].map(i=>`<circle cx="${70+i*36}" cy="178" r="9"/>`).join('')}</g>`,
+hrnecek:`<rect width="320" height="200" fill="#f2b84b"/><path d="M0 160H320V200H0Z" fill="#c9844a"/><path d="M110 90h100l-10 80h-80z" fill="#7a4523"/><ellipse cx="160" cy="90" rx="52" ry="12" fill="#ffe2a8"/><path d="M110 92q-10 60 30 74q-40 6-60 30h160q-20-24-60-30q40-14 30-74" fill="#ffe2a8" opacity=".9"/><path d="M210 105q26 2 20 30q-6 10-16 8" stroke="#7a4523" stroke-width="8" fill="none"/><g fill="#fbf6ea"><circle cx="140" cy="70" r="6"/><circle cx="170" cy="60" r="8"/><circle cx="190" cy="74" r="5"/></g>`
+};
+const cover=s=>{const m=!COVERS[s.id]&&s.x.match(/\{@([\w,:]+)\}/);if(m)return `<div class="cov" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${SC.scene(m[1]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div>`;return coverOld(s)};
+const coverOld=s=>`<svg class="cov" viewBox="0 0 320 200" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${COVERS[s.id]||`<rect width="320" height="200" fill="#2c6a5c"/><path d="M90 50h70v110H90zM160 50h70v110h-70z" fill="#fbf6ea"/><path d="M160 50v110" stroke="#1d2a27" stroke-width="3"/><g stroke="#c9b99a" stroke-width="4"><path d="M102 75h44M102 92h44M102 109h44M174 75h44M174 92h44M174 109h44"/></g>`}</svg>`;
+
+/* ---------- LIBRARY ---------- */
+function renderStats(){$('stats').textContent=`Přečteno: ${done.length} ${done.length==1?'pohádka':done.length>=2&&done.length<=4?'pohádky':'pohádek'} · Hvězdičky: ${quizDone.length}`}
+let favs=LS.get('usacek.fav',[]),quizDone=LS.get('usacek.quiz',[]);
+const isFav=id=>favs.includes(id);
+function toggleFav(id){favs=isFav(id)?favs.filter(f=>f!==id):[...favs,id];LS.set('usacek.fav',favs);SYNC.meta()}
+const heart=id=>`<button class="fav${isFav(id)?' is':''}" data-fav="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="${isFav(id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" title="${isFav(id)?'Odebrat z oblíbených':'Přidat do oblíbených'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3.1 1.6-1.9 3.3-3.1 5.4-3.1 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button>`;
+function renderLib(){renderStats();
+  let list=all();
+  const so=$('sort').value;if(so==='fav')list.sort((a,b)=>isFav(b.id)-isFav(a.id));if(so==='short')list.sort((a,b)=>minutes(a)-minutes(b));if(so==='long')list.sort((a,b)=>minutes(b)-minutes(a));if(so==='az')list.sort((a,b)=>a.t.localeCompare(b.t,'cs'));
+  $('books').innerHTML=list.length?list.map(s=>`<article class="book">${cover(s)}${heart(s.id)}${done.includes(s.id)||quizDone.includes(s.id)?`<span class="done">${done.includes(s.id)?'Přečteno':''}${quizDone.includes(s.id)?' <span class="stars">★</span>':''}</span>`:''}<div class="bd"><h3>${esc(s.t)}</h3><div class="meta"><span class="badge">${minutes(s)} min čtení</span><span class="badge">${nsnd(s)} zvuků</span></div><p>${esc(s.d||'')}</p><div class="row"><button class="pri" data-read="${esc(s.id)}">Číst</button><button data-open="${esc(s.id)}">Podrobnosti</button></div></div></article>`).join(''):'<p class="empty">Tady zatím nic není. Zkus jiný filtr.</p>'}
+$('lib').onclick=e=>{const t=e.target.closest('[data-fav],[data-open],[data-read]');if(!t)return;
+  if(t.dataset.fav){toggleFav(t.dataset.fav);renderLib()}
+  else if(t.dataset.read)openStory(t.dataset.read);else openDetail(t.dataset.open)};
+$('sort').onchange=renderLib;
+
+const palette=(el,fn)=>{el.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<button data-s="${k}">${v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button[data-s]');if(b)fn(b.dataset.s,b)}};
+palette($('palLib'),(s,b)=>{AU.play(s);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),700)});
+$('palLoop').innerHTML=Object.entries(AU.LOOPS).map(([k,v])=>`<button data-l="${k}">${v}</button>`).join('');
+$('palLoop').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;const id=b.dataset.l;if(AU.activeLoops().includes(id)){AU.stopLoop(id);b.classList.remove('play')}else{AU.startLoop(id);b.classList.add('play')}};
+
+/* ---------- DETAIL ---------- */
+let detId=null;
+function openDetail(id){const s=all().find(x=>x.id===id);if(!s)return;detId=id;
+  $('dCov').innerHTML=cover(s);$('dT').textContent=s.t;
+  $('dMeta').innerHTML=`<span class="badge">${minutes(s)} min čtení</span> <span class="badge">${nsnd(s)} zvuků</span>`;dFavPaint();
+  $('dD').textContent=s.d||'';$('dQ').innerHTML=(s.q||[]).map(q=>`<li>${esc(q)}</li>`).join('')||'<li>Co se ti v pohádce nejvíc líbilo?</li>';
+  const own=mine.some(m=>m.id===id);$('dEdit').hidden=$('dDel').hidden=!own;$('dDel').textContent='Smazat';delete $('dDel').dataset.sure;
+  $('detOv').hidden=false;$('dRead').focus()}
+function dFavPaint(){const f=isFav(detId);$('dFav').textContent=f?'V oblíbených':'Přidat do oblíbených';$('dFav').classList.toggle('on',f);$('dFav').setAttribute('aria-pressed',f)}
+$('dFav').onclick=()=>{toggleFav(detId);dFavPaint();renderLib()};
+$('dClose').onclick=()=>$('detOv').hidden=true;
+$('detOv').onclick=e=>{if(e.target.id==='detOv')$('detOv').hidden=true};
+$('dRead').onclick=()=>{$('detOv').hidden=true;openStory(detId)};
+$('dEdit').onclick=()=>{$('detOv').hidden=true;openEditor(mine.find(s=>s.id===detId))};
+$('dDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Opravdu smazat?';return}mine=mine.filter(s=>s.id!==detId);LS.set('usacek.mine',mine);SYNC.del(detId);$('detOv').hidden=true;renderLib()};
+
+/* ---------- EDITOR ---------- */
+let editing=null;
+const moodOpts=sel=>`<option value="">Bez podkresu</option>`+Object.entries(AU.MOODS).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${v}</option>`).join('');
+palette($('palEd'),s=>{AU.play(s);const ta=$('edX'),p=ta.selectionStart,ins=` {${s}} `;ta.value=ta.value.slice(0,p)+ins+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length});
+$('palEdLoop').innerHTML=Object.entries(AU.LOOPS).map(([k,v])=>`<button data-ins="{+${k}}">${v}: začít</button><button data-ins="{-${k}}">ztišit</button>`).join('');
+$('palEdLoop').onclick=e=>{const b=e.target.closest('button[data-ins]');if(!b)return;const ta=$('edX'),p=ta.selectionStart,ins=` ${b.dataset.ins} `;ta.value=ta.value.slice(0,p)+ins+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length};
+const BGN={les:'Les',noc:'Les v noci',dvur:'Dvůr',svetnice:'Světnice',nora:'Liščí nora',potok:'Potok',louka:'Louka',bourka:'Bouřka',zahrada:'Zahrada',pernik:'Perníková chaloupka',hora:'Hora s ohněm',zima:'Zima',ves:'Vesnice',duha:'Duha'};
+const CHN={kluk:'Kluk',holka:'Holčička',holena:'Holčička ve fialovém',babicka:'Babička',dedecek:'Dědeček',tata:'Tatínek',maminka:'Maminka',jezibaba:'Ježibaba',svec:'Švec',liska:'Liška',liscata:'Liščata',kohout:'Kohout',slepice:'Slepice',prase:'Prasátko',krava:'Kráva',pes:'Pejsek',kocka:'Kočička',mys:'Myška',sova:'Sova',kachna:'Kachna',koza:'Koza',repa:'Řepa',hrnec:'Hrnec kaše',lodka:'Loďka',studanka:'Studánka',pec:'Pec',mesicky:'Měsíčky',kase:'Záplava kaše'};
+$('scBg').innerHTML=SC.BG.map(k=>`<option value="${k}">${BGN[k]||k}</option>`).join('');
+['scC1','scC2','scC3'].forEach(id=>$(id).innerHTML='<option value="">bez postavy</option>'+SC.CH.map(k=>`<option value="${k}">${CHN[k]||k}</option>`).join(''));
+const scSpec=()=>$('scBg').value+':'+['scC1','scC2','scC3'].map(i=>$(i).value).filter(Boolean).join(',');
+const scPrev=()=>{$('scPrev').innerHTML=SC.scene(scSpec())};
+['scBg','scC1','scC2','scC3'].forEach(id=>$(id).onchange=scPrev);
+$('scIns').onclick=()=>{const ta=$('edX'),v=ta.value,p=ta.selectionStart;const st=v.lastIndexOf('\n\n',p-1)+1;const ins='{@'+scSpec()+'} ';const at=st>0?st+1:0;ta.value=v.slice(0,at)+ins+v.slice(at);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length};
+let draftQuiz=null;
+function openEditor(s,draft){editing=s||null;if(!draft)draftQuiz=null;$('edH').textContent=s?'Upravit pohádku':'Nová pohádka';$('edT').value=s?s.t:'';$('edX').value=s?s.x:'';$('edQ').value=s?(s.q||[]).join('\n'):'';$('edMood').innerHTML=moodOpts(s?s.mood:'');$('edOv').hidden=false;scPrev();$('edT').focus()}
+$('newStory').onclick=()=>openEditor();
+const fillEditor=st=>{openEditor(null,true);$('edH').textContent='Nová pohádka na přání';$('edT').value=st.t;$('edX').value=st.x;$('edQ').value=(st.q||[]).join('\n');$('edMood').innerHTML=moodOpts(st.mood||'');draftQuiz=st.quiz&&st.quiz.length?st.quiz:null;$('edX').scrollTop=0};
+$('edCancel').onclick=()=>$('edOv').hidden=true;
+$('edOv').onclick=e=>{if(e.target.id==='edOv')$('edOv').hidden=true};
+$('edSave').onclick=()=>{const t=$('edT').value.trim()||'Bez názvu',x=$('edX').value.trim();if(!x){$('edX').focus();return}
+  const d=x.replace(/\{[@+-]?[\w,:]+\}/g,'').replace(/\s+/g,' ').slice(0,120)+'…',q=$('edQ').value.split('\n').map(v=>v.trim()).filter(Boolean),o={t,x,d,q,mood:$('edMood').value,cat:'Moje pohádky'};
+  if(draftQuiz&&!editing)o.quiz=draftQuiz;o.u=Date.now();let it=editing;if(it)Object.assign(it,o);else{it={id:'m'+Date.now(),...o};mine.push(it)}draftQuiz=null;LS.set('usacek.mine',mine);SYNC.put(it);$('edOv').hidden=true;renderLib()};
+
+/* ---------- READER ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+let cur=null,words=[],pos=0,played=new Set(),consumed=0,dict=null,listening=false,miss=0,lastHeard='';
+function parse(x){const paras=[];let pend=null;words=[];
+  let pl=[];
+  x.split(/\n\s*\n/).forEach(par=>{const p=[];const sm=par.match(/\{@([\w,:]+)\}/);if(sm){p.scene=sm[1];par=par.replace(/\{@[\w,:]+\}/g,'')}par.replace(/\{([+-]?)(\w+)\}|(\S+)/g,(m,sign,snd,w)=>{
+    if(snd){const tgt=p.length?p[p.length-1]:null;
+      if(sign){const it=sign+snd;if(tgt)(tgt.l=tgt.l||[]).push(it);else pl.push(it)}
+      else if(tgt)tgt.s=tgt.s?tgt.s+','+snd:snd;else pend=snd}
+    else{const o={t:w,n:norm(w),s:pend,i:words.length};if(pl.length){o.l=pl;pl=[]}pend=null;if(o.n){words.push(o);p.push(o)}else if(p.length)p[p.length-1].t+=' '+w}});if(p.length)paras.push(p);else if(p.scene&&paras.length)paras[paras.length-1].after=p.scene});
+  return paras}
+const playW=w=>w.s.split(',').forEach((id,k)=>setTimeout(()=>AU.play(id),k*900));
+function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;AU.stopAllLoops(.5);document.querySelectorAll('#palLoop .play').forEach(b=>b.classList.remove('play'));const paras=parse(cur.x);
+  $('rTitle').textContent=cur.t;$('rFav').innerHTML=heart(cur.id);
+  $('text').innerHTML=paras.map(p=>(p.scene?'<figure class="scene">'+SC.scene(p.scene)+'</figure>':'')+'<p>'+p.map(w=>{const on=(w.l||[]).filter(v=>v[0]=='+'),tip=[...(w.s?w.s.split(',').map(k=>SOUNDS[k]||k):[]),...on.map(v=>'začne: '+(AU.LOOPS[v.slice(1)]||v)),...(w.l||[]).filter(v=>v[0]=='-').map(v=>'dozní: '+(AU.LOOPS[v.slice(1)]||v))].join(', ');
+    return `<span class="w${w.s||on.length?' snd':''}${on.length?' lp':''}" data-i="${w.i}"${tip?` title="${esc(tip)}"`:''}>${esc(w.t)}</span>`}).join(' ')+'</p>').join('');
+  $('endQ').innerHTML=(cur.q||[]).map(q=>`<li>${esc(q)}</li>`).join('')||'<li>Co se ti v pohádce nejvíc líbilo?</li>';
+  $('mood').innerHTML=moodOpts('');$('mood').value='';AU.stopAmbient();
+  $('lib').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');window.scrollTo(0,0);
+  reset(LS.get('usacek.pos',{})[id]||0,true);AU.init();
+  st(cur.mood?`Tip: zapni dole podkres „${AU.MOODS[cur.mood]}“. Pak klepni na „Čtu nahlas“ a začni číst.`:'Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.')}
+function reset(p,jump){pos=p||0;played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
+function paint(jump){document.querySelectorAll('#text .w').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('done',i<pos);el.classList.toggle('cur',i===pos)});
+  $('progI').style.width=(words.length?pos/words.length*100:0)+'%';const end=pos>=words.length;$('endc').hidden=!end;
+  const c=document.querySelector('#text .w.cur')||(end&&$('endc'));if(c){const r=c.getBoundingClientRect();if(jump||r.top>innerHeight*.62||r.top<110)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  syncLoops();const ps=LS.get('usacek.pos',{});ps[cur.id]=end?0:pos;LS.set('usacek.pos',ps)}
+// which long sounds should be playing now = started before pos and not yet stopped
+function syncLoops(){const want=new Set();for(let k=0;k<Math.min(pos,words.length);k++)(words[k].l||[]).forEach(v=>v[0]=='+'?want.add(v.slice(1)):want.delete(v.slice(1)));
+  if(pos>=words.length)want.clear();const act=AU.activeLoops();
+  act.forEach(id=>{if(!want.has(id))AU.stopLoop(id,pos>=words.length?4:2.5)});want.forEach(id=>{if(!act.includes(id))AU.startLoop(id)});
+  const n=[...want].map(id=>AU.LOOPS[id]);$('loopInfo').textContent=n.length?'Teď zní: '+n.join(', '):'';$('loopInfo').hidden=!n.length}
+function finish(){if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
+  const n=done.length,lv=n>=10?'Pohádkový mistr':n>=5?'Zlatý čtenář':n>=3?'Stříbrný čtenář':'Bronzový čtenář';
+  $('badgeMsg').textContent=`Máte přečteno ${n} z ${all().length} pohádek. Odznak: ${lv}.`;setTimeout(()=>AU.play('zvonek'),1200)}
+// i = index of reached word; skipped trigger words (more than 3 back) are not played late
+function advanceTo(i){i=Math.min(i,words.length-1);if(i<pos)return;
+  for(let k=pos;k<=i;k++){const w=words[k];if(w.s&&!played.has(k)&&i-k<=3)playW(w);played.add(k)}
+  pos=i+1;paint();if(pos>=words.length)finish()}
+function similar(a,b){if(!a||!b)return false;if(a===b)return true;const L=Math.min(a.length,b.length);if(L>=4&&a.slice(0,4)===b.slice(0,4))return true;
+  if(L>=3&&Math.abs(a.length-b.length)<=1){let d=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++}else{d++;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}}d+=a.length-i+b.length-j;return d<=1}return false}
+function hear(list){for(let x=0;x<list.length;x++){const h=list[x];if(pos>=words.length)return;let hit=-1;
+  const P=({slow:[4,30],normal:[8,60],fast:[12,90]})[prefs.pace||'normal'];const lim=h.length<=2?1:P[0];for(let j=pos;j<Math.min(words.length,pos+lim+1);j++)if(similar(words[j].n,h)){hit=j;break}
+  // recovery: two heard words in a row matching anywhere in the next 60 words
+  if(hit<0&&lastHeard&&h.length>2){for(let j=pos+1;j<Math.min(words.length,pos+P[1]);j++)if(similar(words[j].n,h)&&similar(words[j-1].n,lastHeard)){hit=j;break}}
+  if(hit>=0){advanceTo(hit);miss=0}else miss++;lastHeard=h.length>2?h:lastHeard}}
+const toks=t=>t.split(/\s+/).map(norm).filter(Boolean);
+
+$('text').onclick=e=>{const el=e.target.closest('.w');if(!el)return;AU.init();const i=+el.dataset.i,w=words[i];
+  if(i<pos){reset(i);played.add(i);pos=i+1;paint();if(w.s)playW(w)}else{for(let k=pos;k<i;k++)played.add(k);advanceTo(i)}};
+document.addEventListener('keydown',e=>{if($('reader').hidden||!$('edOv').hidden||!$('detOv').hidden||e.target.matches('input,textarea,select'))return;
+  if(e.key===' '){e.preventDefault();AU.init();let j=pos;while(j<words.length-1&&!/[.!?…“]$/.test(words[j].t))j++;
+    for(let k=pos;k<=j;k++){if(words[k].s&&!played.has(k)){played.add(k);playW(words[k])}played.add(k)}pos=j+1;paint();if(pos>=words.length)finish()}
+  else if(e.key==='ArrowRight'){e.preventDefault();AU.init();advanceTo(pos)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();reset(Math.max(0,pos-1))}});
+$('rFav').onclick=e=>{if(!e.target.closest('[data-fav]'))return;toggleFav(cur.id);$('rFav').innerHTML=heart(cur.id)};
+$('back').onclick=()=>{stopMic();AU.stopAmbient();AU.stopAllLoops(1);$('reader').hidden=true;$('lib').hidden=false;document.body.classList.remove('reading');renderLib()};
+$('restart').onclick=()=>reset(0,true);$('again').onclick=()=>reset(0,true);
+$('nextBtn').onclick=()=>{const l=all(),k=l.findIndex(s=>s.id===cur.id);openStory(l[(k+1)%l.length].id)};
+$('mood').onchange=e=>AU.ambient(e.target.value);
+$('vol').oninput=e=>{AU.init();applyVol()};
+const applyVol=()=>AU.setVolume(+$('vol').value*(prefs.night?.45:1));
+const lull=()=>{AU.init();if(AU.lullOn){AU.stopLullaby()}else{AU.stopAmbient();$('mood').value='';AU.lullaby(10)}setTimeout(()=>{$('lullBtn').classList.toggle('on',AU.lullOn);$('lullBtn').textContent=AU.lullOn?'Uspávanka hraje (10 min)':'Uspávanka'},50)};
+$('lullBtn').onclick=lull;$('lullBtn2').onclick=lull;
+
+/* ---------- reading options ---------- */
+function applyPrefs(){$('text').style.setProperty('--fs',prefs.fs+'px');$('text').classList.toggle('dys',prefs.dys);$('text').classList.toggle('caps',prefs.caps);document.body.classList.toggle('night',prefs.night);
+  $('dysBtn').classList.toggle('on',prefs.dys);$('capsBtn').classList.toggle('on',prefs.caps);$('nightBtn').classList.toggle('on',prefs.night);$('picBtn').classList.toggle('on',prefs.pics!==false);document.querySelectorAll('[data-pace]').forEach(b=>b.classList.toggle('on',b.dataset.pace===(prefs.pace||'normal')));$('text').classList.toggle('nopics',prefs.pics===false);LS.set('usacek.prefs',prefs);applyVol()}
+$('optBtn').onclick=()=>{const o=$('opts');o.hidden=!o.hidden;$('optBtn').setAttribute('aria-expanded',!o.hidden)};
+$('fsDown').onclick=()=>{prefs.fs=Math.max(18,prefs.fs-2);applyPrefs()};$('fsUp').onclick=()=>{prefs.fs=Math.min(40,prefs.fs+2);applyPrefs()};
+$('dysBtn').onclick=()=>{prefs.dys=!prefs.dys;applyPrefs()};$('capsBtn').onclick=()=>{prefs.caps=!prefs.caps;applyPrefs()};$('nightBtn').onclick=()=>{prefs.night=!prefs.night;applyPrefs()};$('picBtn').onclick=()=>{prefs.pics=prefs.pics===false;applyPrefs()};
+document.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{prefs.pace=b.dataset.pace;applyPrefs()});
+
+/* ---------- MIC: Claude dictation inside Claude, browser speech recognition everywhere else ---------- */
+// browser speech recognition wrapped in the same shape as Claude's dictation (start/stop/onPartial/onFinal/onState)
+function webSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,want=false,fails=0,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+  function make(){const r=new SR();r.lang='cs-CZ';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+    r.onstart=()=>{fails=0;cbS({state:'listening'})};
+    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)cbF({text:x[0].transcript});else interim+=x[0].transcript}if(interim)cbP({text:interim})};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;cbS({state:'idle',reason:'not_granted'})}else if(e.error==='network'){fails++}};
+    // browsers stop listening after a pause or about a minute: start again while the reader wants it
+    r.onend=()=>{if(want&&fails<4){setTimeout(()=>{if(!want)return;try{rec=make();rec.start()}catch(err){want=false;cbS({state:'idle',reason:'ended'})}},150)}else{want=false;cbS({state:'idle',reason:fails>=4?'network':'stopped'})}};
+    return r}
+  return{start(){want=true;fails=0;rec=make();return new Promise((res,rej)=>{try{rec.start();res()}catch(e){want=false;rej(e)}})},
+    stop(){want=false;try{rec&&rec.stop()}catch(e){}return Promise.resolve()},onPartial(f){cbP=f},onFinal(f){cbF=f},onState(f){cbS=f}}}
+function st(t,cls){$('status').textContent=t;$('status').className='status'+(cls?' '+cls:'')}
+function setMic(on){listening=on;$('mic').classList.toggle('live',on);$('mic').querySelector('span').textContent=on?'Poslouchám…':'Čtu nahlas'}
+async function stopMic(){if(dict&&listening){try{await dict.stop()}catch(e){}}setMic(false)}
+$('mic').onclick=()=>{AU.init();
+  if(!dict){const w=webSpeech();if(w)wire(w)}
+  if(!dict){st('Tento prohlížeč neumí rozpoznávat řeč. Zkus Safari na iPhonu, nebo Chrome či Edge. Zatím klepej na slova nebo mačkej mezerník.');return}
+  if(listening){stopMic();st('Pauza. Klepni znovu na mikrofon a pokračuj ve čtení.');return}
+  const p=dict.start();consumed=0;lastHeard='';if(p&&p.then)p.then(()=>{},err=>{setMic(false);const r=String(err&&(err.code||err.message||err));st(r.includes('not_granted')||r.includes('NotAllowed')?'Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.':'Mikrofon se nepodařilo spustit, zkus to znovu.')});setMic(true);st('Poslouchám, začni číst…')};
+function wire(d){dict=d;
+  d.onPartial(({text})=>{const t=toks(text);if(t.length-1>consumed){hear(t.slice(consumed,t.length-1));consumed=t.length-1}hearPartialTail(t);st('Slyším: '+text,'heard')});
+  d.onFinal(({text})=>{const t=toks(text);if(t.length>consumed)hear(t.slice(consumed));consumed=0});
+  d.onState(({state,reason})=>{if(state==='listening'){setMic(true);consumed=0}else if(state==='idle'){setMic(false);
+    if(reason==='not_granted')st('Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.');
+    else if(reason==='network')st('Rozpoznávání řeči potřebuje internet. Zkontroluj připojení a klepni znovu na mikrofon.')}})}
+// last partial word may still change: use it only for anticipation of the next trigger
+function hearPartialTail(t){if(!t.length)return;const h=t[t.length-1],w=words[pos];if(w&&w.s&&h.length>=3&&w.n.startsWith(h)&&!played.has(pos)){played.add(pos);playW(w)}}
+const inClaude=!!(window.claude&&claude.use);
+if(inClaude)(async()=>{try{const d=await claude.use('dictation');if(d)wire(d)}catch(e){}})();
+else{const w=webSpeech();if(w)wire(w);
+  // standalone: work offline after the first visit
+  if('serviceWorker' in navigator&&location.protocol==='https:')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+
+/* ---------- WIZARD (pohádka na přání) ---------- */
+const WZ=window.USACEK_WIZARD;let sampler=null;const wSel={hero:'jezek',place:'les',plot:'kamarad',len:'short'};
+function wTiles(el,items,key,pic){el.innerHTML=items.map(([k,label])=>`<button class="tile${wSel[key]===k?' sel':''}" data-k="${k}" aria-pressed="${wSel[key]===k}">${pic?pic(k):''}<span>${esc(label)}</span></button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;wSel[key]=b.dataset.k;el.querySelectorAll('.tile').forEach(t=>{t.classList.toggle('sel',t===b);t.setAttribute('aria-pressed',t===b)})}}
+function openWish(){wTiles($('wHero'),Object.entries(WZ.HEROES).map(([k,h])=>[k,h.label]),'hero',k=>SC.icon(WZ.HEROES[k].ch));
+  wTiles($('wPlace'),Object.entries(WZ.PLACES).map(([k,p])=>[k,p.label]),'place',k=>SC.scene(WZ.PLACES[k].bg));
+  wTiles($('wPlot'),Object.entries(WZ.PLOTS).map(([k,p])=>[k,p.label]),'plot');
+  wTiles($('wLen'),[['short','Krátká, asi 5 minut'],['long','Na dobrou noc, asi 10 minut']],'len');
+  $('wMoral').innerHTML=Object.entries(WZ.MORALS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('wishMsg').textContent=sampler?'„Napsat s Claudem“ napíše úplně novou pohádku (trvá asi minutu). „Vymyslet hned“ ji poskládá okamžitě z připravených částí.':'Pohádka se poskládá okamžitě z připravených částí.';
+  $('wishClaude').hidden=!sampler;$('wishOv').hidden=false}
+const wOpts=()=>({...wSel,name:$('wName').value.trim(),gender:$('wGender').value,moral:$('wMoral').value});
+$('wishBtn').onclick=openWish;
+$('wishCancel').onclick=()=>{if(wAbort)wAbort.abort();$('wishOv').hidden=true};
+$('wishGen').onclick=()=>{const st=WZ.generate(wOpts());$('wishOv').hidden=true;fillEditor(st)};
+let wAbort=null;
+const wIds=()=>({sounds:Object.keys(SOUNDS),loops:Object.keys(AU.LOOPS),bg:SC.BG,ch:SC.CH.filter(c=>c!=='kase')});
+$('wishClaude').onclick=async()=>{if(!sampler)return;const b=$('wishClaude');b.disabled=true;$('wishGen').disabled=true;wAbort=new AbortController();
+  $('wishMsg').textContent='Claude píše pohádku…';
+  try{const r=await sampler(WZ.prompt(wOpts(),wIds()),{signal:wAbort.signal,onText:({text})=>{const n=text.split(/\s+/).length;$('wishMsg').textContent=`Claude píše pohádku… ${n} slov`}});
+    const raw=(r&&r.text||'').replace(/^```(?:json)?|```$/gm,'').trim();const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+    const st=WZ.clean(j,wIds());if(!st.x||st.x.length<200)throw new Error('short');st.mood=WZ.PLACES[wSel.place].mood;
+    $('wishOv').hidden=true;fillEditor(st)}
+  catch(e){const c=e&&e.code;$('wishMsg').textContent=c==='not_granted'?'Claude tu nemá povolení. Zkus „Vymyslet hned“.':c==='rate_limited'?'Claude je teď vytížený. Zkus to za chvíli, nebo „Vymyslet hned“.':e&&e.name==='AbortError'?'':'Pohádku se nepodařilo dokončit. Zkus to znovu, nebo „Vymyslet hned“.'}
+  finally{b.disabled=false;$('wishGen').disabled=false;wAbort=null}};
+
+/* ---------- QUIZ ---------- */
+let qz=null;
+function qOpt(o,i){const id=o[0],txt=id.startsWith('t:');return `<button class="tile" data-i="${i}">${txt&&id.length>6?'':txt?`<span class="ttxt">${esc(id.slice(2).length<=4?id.slice(2).toUpperCase():'')}</span>`:SC.icon(id)}<span>${esc(o[1])}</span></button>`}
+function qShow(){const q=cur.quiz[qz.i];$('qzH').textContent='Kvíz: '+cur.t;$('qzProg').textContent=`Otázka ${qz.i+1} ze ${cur.quiz.length}`;$('qzQ').textContent=q.q;$('qzO').innerHTML=q.o.map(qOpt).join('');qz.lock=false}
+$('quizBtn').onclick=()=>{if(!cur||!cur.quiz)return;AU.init();qz={i:0,miss:0};$('qzOv').hidden=false;qShow()};
+$('qzO').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||qz.lock)return;const q=cur.quiz[qz.i];
+  if(+b.dataset.i===q.a){qz.lock=true;b.classList.add('ok');AU.play('zvonek');setTimeout(()=>{qz.i++;if(qz.i<cur.quiz.length)qShow();else qEnd()},1100)}
+  else{qz.miss++;b.classList.remove('no');void b.offsetWidth;b.classList.add('no');AU.play('pop')}};
+function qEnd(){if(!quizDone.includes(cur.id)){quizDone.push(cur.id);LS.set('usacek.quiz',quizDone);SYNC.meta()}renderStats();
+  $('qzProg').textContent='';$('qzQ').innerHTML=`<span class="stars">★</span> ${qz.miss?'Hotovo! Máš hvězdičku za kvíz.':'Všechno napoprvé! Máš hvězdičku za kvíz.'} Hvězdiček celkem: ${quizDone.length}.`;$('qzO').innerHTML='';AU.play('fanfara');$('quizBtn').textContent='Kvíz znovu ★'}
+$('qzClose').onclick=()=>$('qzOv').hidden=true;
+$('qzOv').onclick=e=>{if(e.target.id==='qzOv')$('qzOv').hidden=true};
+
+/* ---------- BACKUP + SYNC ---------- */
+const backup=()=>JSON.stringify({usacek:1,mine,favs,done,quizDone});
+function mergeIn(d){if(!d||typeof d!=='object')return 0;let n=0;
+  (Array.isArray(d.mine)?d.mine:[]).forEach(r=>{if(!r||typeof r.x!=='string'||typeof r.id!=='string')return;const st={id:String(r.id).slice(0,40),t:String(r.t||'Bez názvu').slice(0,120),x:r.x.slice(0,60000),d:String(r.d||'').slice(0,240),q:(Array.isArray(r.q)?r.q:[]).map(String).slice(0,6),mood:AU.MOODS[r.mood]?r.mood:'',cat:'Moje pohádky',quiz:Array.isArray(r.quiz)?r.quiz:undefined,u:+r.u||0};
+    const ex=mine.find(m=>m.id===st.id);if(!ex){mine.push(st);n++}else if((st.u||0)>(ex.u||0)){Object.assign(ex,st);n++}});
+  const un=(a,b)=>[...new Set([...a,...(Array.isArray(b)?b.filter(v=>typeof v==='string'):[])])];
+  favs=un(favs,d.favs);done=un(done,d.done);quizDone=un(quizDone,d.quizDone);
+  LS.set('usacek.mine',mine);LS.set('usacek.fav',favs);LS.set('usacek.done',done);LS.set('usacek.quiz',quizDone);renderLib();return n}
+$('expBtn').onclick=async()=>{const txt=backup();
+  if(!inClaude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='usacek-zaloha.json';document.body.appendChild(a);a.click();a.remove();$('syncMsg').textContent='Záloha je stažená jako soubor usacek-zaloha.json. Na druhém zařízení ji otevři přes „Obnovit ze souboru“.';return}catch(e){}}
+  try{await navigator.clipboard.writeText(txt);$('syncMsg').textContent='Záloha je zkopírovaná. Pošli si ji (třeba zprávou) a na druhém zařízení ji vlož přes „Vložit zálohu jako text“.'}
+  catch(e){$('pasteBox').hidden=false;$('pasteBox').value=txt;$('pasteBox').select();$('syncMsg').textContent='Zálohu označ a zkopíruj z pole níže.'}};
+$('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=mergeIn(JSON.parse(await f.text()));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}. Oblíbené a hvězdičky jsou spojené.`;SYNC.all()}catch(err){$('syncMsg').textContent='Tenhle soubor není záloha Ušáčka.'}e.target.value=''};
+$('pasteBtn').onclick=()=>{const box=$('pasteBox');if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();$('syncMsg').textContent='Vlož zálohu do pole a klepni na tlačítko znovu.';return}
+  try{const n=mergeIn(JSON.parse(box.value));$('syncMsg').textContent=`Hotovo, přidáno nebo aktualizováno pohádek: ${n}.`;box.value='';box.hidden=true;SYNC.all()}catch(e){$('syncMsg').textContent='Tohle není záloha Ušáčka.'}};
+// in Claude: stories, favourites and stars follow the signed-in person across devices
+const SYNC={col:null,ready:false,put(st){if(!this.col)return;try{const o={...st};delete o.syncedAt;this.col.doc(st.id).set(JSON.parse(JSON.stringify(o))).catch(()=>{})}catch(e){}},
+  del(id){if(this.col)try{this.col.doc(id).delete().catch(()=>{})}catch(e){}},
+  meta(){if(!this.col||!this.ready)return;clearTimeout(this.t);this.t=setTimeout(()=>{try{this.col.doc('_meta').set({favs,done,quizDone,u:Date.now()}).catch(()=>{})}catch(e){}},600)},
+  all(){if(!this.col||!this.ready)return;mine.forEach(st=>this.put(st));this.meta()}};
+if(inClaude)(async()=>{try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+  SYNC.col=db.collection('data/users/'+id);
+  SYNC.col.onSnapshot(snap=>{const remote={};let meta=null;snap.docs.forEach(d=>{if(d.id==='_meta')meta=d.data();else remote[d.id]=d.data()});
+    const before=JSON.stringify(mine);mergeIn({mine:Object.values(remote),favs:meta&&meta.favs,done:meta&&meta.done,quizDone:meta&&meta.quizDone});
+    if(!snap.metadata||!snap.metadata.fromCache){if(!SYNC.ready){SYNC.ready=true;mine.filter(m=>!remote[m.id]).forEach(m=>SYNC.put(m));if(!meta||JSON.stringify([meta.favs,meta.done,meta.quizDone])!==JSON.stringify([favs,done,quizDone]))SYNC.meta()}}
+    $('syncState').textContent='Vlastní pohádky, oblíbené a hvězdičky se ukládají do tvého účtu Claude a uvidíš je na všech zařízeních, kde jsi přihlášen(a). Do samostatné verze je přeneseš zálohou.'},()=>{})}catch(e){}})();
+if(inClaude)(async()=>{try{const s=await claude.use('sample');if(s){sampler=s;if(!$('wishOv').hidden)openWish()}}catch(e){}})();
+
+/* ---------- DESKTOP INSTALL ---------- */
+(async()=>{try{if(!(window.claude&&claude.use))return;const dk=await claude.use('desktop');if(!dk||!dk.install)return;const s=await dk.install.state();const b=$('install');
+  if(s==='available'){b.hidden=false;b.onclick=async()=>{try{await dk.install.request();b.textContent='Nainstalováno'}catch(e){}}}
+  else if(s==='installed'&&dk.install.open){b.hidden=false;b.textContent='Otevřít v aplikaci';b.onclick=()=>dk.install.open()}}catch(e){}})();
+(async()=>{try{if(window.claude&&claude.use)await claude.use('ui')}catch(e){}})();
+
+applyPrefs();renderLib();
+}
+</script>
+</body>
+</html>

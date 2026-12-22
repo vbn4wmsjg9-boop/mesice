@@ -1,0 +1,6 @@
+# Soubory, které si vytváří systém a do projektu nepatří
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
