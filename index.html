@@ -67,7 +67,7 @@ header .hmode button[aria-pressed="true"]{background:#fbf6ea;color:var(--f);opac
   <div class="hmode" role="group" aria-label="Režim čtení"><button data-hm="phone" aria-pressed="true"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><rect x="1" y="1" width="10" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Jen mobil</button><button data-hm="tv" aria-pressed="false"><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><rect x="1" y="1" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h6M10 13v4" stroke="currentColor" stroke-width="2"/></svg>S monitorem</button></div>
   <button id="install" hidden>Nainstalovat jako aplikaci</button>
   <button id="tvOpen">Promítat na monitor</button>
-  <button id="createBtn" class="hcreate">Vytvořit pohádku</button>
+  <button id="createBtn" class="hcreate"><span class="lg">Vytvořit pohádku</span><span class="sm" aria-hidden="true">+ Vytvořit</span></button>
 </header>
 
 <style>
@@ -132,7 +132,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
     <span class="agef" role="group" aria-label="Věk dětí"><span class="note">Věk</span><button data-agef="34" aria-pressed="false">3–4</button><button data-agef="56" aria-pressed="false">5–6</button><button data-agef="7" aria-pressed="false">7+</button></span>
   </div>
   <div class="grid" id="books"></div>
-  <h2 class="sec">Zvuková paleta</h2>
+  <details class="palbox" id="palBox"><summary><h2 class="sec">Zvuková paleta</h2><span class="palhint">Klepni: poslechneš si všechny zvuky a nahraješ i vlastní</span></summary>
   <p class="note">Klepni a poslechni si. Stejné zvuky vložíš i do vlastních pohádek.</p>
   <div class="pal" id="palLib"></div>
   <h3 style="font-size:22px;margin:22px 0 8px">Moje zvuky</h3>
@@ -142,6 +142,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
   <h3 style="font-size:22px;margin:22px 0 8px">Dlouhé zvuky</h3>
   <p class="note">Hrají, dokud je nevypneš. V pohádce začnou u jednoho slova a plynule dozní o pár vět dál.</p>
   <div class="pal" id="palLoop"></div>
+  </details>
 <style>
 .credits{margin-top:34px;font-size:15px;color:var(--mute)}
 .credits summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
@@ -292,6 +293,35 @@ body.m-phone .text .scene,body.m-phone #picBtn,body.m-phone .dq{display:none}
 @media (pointer:coarse){.dock .vlw{display:none}}
 @media (max-width:600px){.dock{gap:8px}.dock .vl{display:none}.dock select,.dock button{min-height:40px;padding:0 12px}#loopInfo{flex-basis:100%;text-align:center}#reader{padding-bottom:150px}
  .rbar h2{font-size:21px}.rbar{gap:8px}.hero{gap:14px;margin-bottom:14px}.hero svg{max-height:150px}.hero .note{display:none}.hero h2{font-size:30px}}
+header .sm{display:none}
+.palbox>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.palbox>summary::-webkit-details-marker{display:none}
+.palbox>summary h2::after{content:' ▾';font-size:.7em;color:var(--mute)}
+.palbox[open]>summary h2::after{content:' ▴'}
+.palbox[open] .palhint{display:none}.palhint{color:var(--mute);font-size:15px}
+@media (max-width:600px){
+ /* header: two compact rows */
+ header{gap:8px 10px;padding-bottom:10px}header .logo{flex:1 1 auto;min-width:max-content}#stats{order:2}.hmode{order:3;flex:1 1 55%}header button.hcreate{order:4}header .logo svg{width:38px;height:38px}header h1{font-size:25px}header small{font-size:13px}
+ #stats{font-size:12px;padding:4px 10px}
+ header .hmode button{flex:1;justify-content:center;padding:0 6px;min-height:38px;white-space:nowrap}header .hmode svg{display:none}
+ header .lg{display:none}header .sm{display:inline}header button.hcreate{min-height:44px;padding:0 14px}
+ /* library: stories first */
+ .hero{margin-bottom:6px}.hero svg{display:none}.hero h2{font-size:24px}.hero p{font-size:15px;margin:.4em 0}
+ main{padding-top:14px}
+ .tools{gap:8px;margin:6px 0 14px}.agef{margin:0;flex-basis:100%;gap:8px}.agef button{flex:1}
+ .grid{gap:14px}.book .cov{aspect-ratio:2/1}.book h3{font-size:21px}
+ .book p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+ .book .row button{min-height:46px;font-size:16px}.book .row button.pri{flex:1}
+ /* reader: big read-aloud button at the bottom, under the thumb */
+ .rbar{gap:6px 8px;padding-bottom:8px}.rbar h2{font-size:19px;flex:1 1 calc(100% - 90px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .rbar button{min-height:40px;padding:0 12px;font-size:15px}
+ .dock .mic{flex-basis:100%;justify-content:center;min-height:56px;font-size:19px;border-radius:18px;background:#fbf6ea;color:var(--f)}
+ .dock .mic.live{background:var(--a);color:#fff}
+ .dock label{flex:1;min-width:0}.dock select{flex:1;min-width:0}
+ #reader{padding-bottom:200px}
+ /* dialogs slide up from the bottom */
+ .ov{padding:0;place-items:end stretch}.pan{width:100%!important;max-height:94vh;border-radius:24px 24px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom))}
+}
 body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--line:#24332e;--hl:#4a3a1c;background:var(--bg);color:var(--ink);min-height:100vh}
 </style>
 <section id="reader" hidden>
@@ -453,7 +483,7 @@ mesicky:`<rect width="320" height="200" fill="#24435c"/><g fill="#fbf6ea"><circl
 hrnecek:`<rect width="320" height="200" fill="#f2b84b"/><path d="M0 160H320V200H0Z" fill="#c9844a"/><path d="M110 90h100l-10 80h-80z" fill="#7a4523"/><ellipse cx="160" cy="90" rx="52" ry="12" fill="#ffe2a8"/><path d="M110 92q-10 60 30 74q-40 6-60 30h160q-20-24-60-30q40-14 30-74" fill="#ffe2a8" opacity=".9"/><path d="M210 105q26 2 20 30q-6 10-16 8" stroke="#7a4523" stroke-width="8" fill="none"/><g fill="#fbf6ea"><circle cx="140" cy="70" r="6"/><circle cx="170" cy="60" r="8"/><circle cx="190" cy="74" r="5"/></g>`
 };
 const cover=s=>{const m=!COVERS[s.id]&&s.x.match(/\{@([\w,:]+)\}/);if(m)return `<div class="cov" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${SC.scene(m[1]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div>`;return coverOld(s)};
-const coverOld=s=>`<svg class="cov" viewBox="0 0 320 200" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${COVERS[s.id]||`<rect width="320" height="200" fill="#2c6a5c"/><path d="M90 50h70v110H90zM160 50h70v110h-70z" fill="#fbf6ea"/><path d="M160 50v110" stroke="#1d2a27" stroke-width="3"/><g stroke="#c9b99a" stroke-width="4"><path d="M102 75h44M102 92h44M102 109h44M174 75h44M174 92h44M174 109h44"/></g>`}</svg>`;
+const coverOld=s=>`<svg class="cov" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${COVERS[s.id]||`<rect width="320" height="200" fill="#2c6a5c"/><path d="M90 50h70v110H90zM160 50h70v110h-70z" fill="#fbf6ea"/><path d="M160 50v110" stroke="#1d2a27" stroke-width="3"/><g stroke="#c9b99a" stroke-width="4"><path d="M102 75h44M102 92h44M102 109h44M174 75h44M174 92h44M174 109h44"/></g>`}</svg>`;
 
 /* ---------- LIBRARY ---------- */
 function renderStats(){$('stats').textContent=`Přečteno: ${reads} ${reads==1?'pohádka':reads>=2&&reads<=4?'pohádky':'pohádek'}`}
@@ -793,6 +823,10 @@ $('tvCode').onkeydown=e=>{if(e.key==='Enter')TV.connect($('tvCode').value)};
 $('tvOff').onclick=()=>TV.disconnect();
 // opened from the QR code on the monitor: connect straight away
 {const c=new URLSearchParams(location.search).get('tv');if(c&&!TV.isScreen){try{history.replaceState(null,'',location.pathname)}catch(e){}tvAuto=true;setMode('tv');$('tvCode').value=c;TV.connect(c)}}
+
+// phones: the read-aloud button lives in the bottom bar, where the thumb reaches it
+{const mq=matchMedia('(max-width:600px)'),place=()=>{const m=$('mic');if(mq.matches){if(m.parentNode!==document.querySelector('.dock'))document.querySelector('.dock').prepend(m)}else if(m.parentNode!==$('tvBtn').parentNode)$('tvBtn').after(m)};place();try{mq.addEventListener('change',place)}catch(e){mq.addListener&&mq.addListener(place)}}
+if(innerWidth>600)$('palBox').open=true;
 
 applyPrefs();renderLib();
 }
