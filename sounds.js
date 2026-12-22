@@ -6,6 +6,10 @@ let ac,master,dry,wet,noise,pink,vol=0.8;
 const SAMPLES=['dvere','klepani','sekera','hodiny','smich','bublani','kapka','krup','bum','pisk','kroky','vitr','loop_vitr','loop_vanice','kohout','kdak','meee','sova','hrom','bu','haf','bzz','chro','mnau','ptak','cvrcek','dest','voda','ohen','loop_ptaci','loop_cvrcci','loop_dest','loop_potok','loop_ohen'];
 const RAWS={},BUF={};
 SAMPLES.forEach(n=>{try{RAWS[n]=fetch('sounds/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)}catch(e){RAWS[n]=Promise.resolve(null)}});
+// own recordings: added at runtime from the phone's storage (id starts with u)
+function addSample(id,ab,label){if(!/^u\w{1,24}$/.test(id)||!(ab instanceof ArrayBuffer))return false;if(!SAMPLES.includes(id))SAMPLES.push(id);LABELS[id]=String(label||'Můj zvuk').slice(0,40);
+  RAWS[id]=Promise.resolve(ab);delete BUF[id];if(ac){BUF[id]=null;const p=ac.decodeAudioData(ab.slice(0),b=>{BUF[id]=b},()=>{});if(p&&p.then)p.then(b=>{BUF[id]=b},()=>{})}return true}
+function removeSample(id){const i=SAMPLES.indexOf(id);if(i>=0&&id[0]==='u')SAMPLES.splice(i,1);delete LABELS[id];delete BUF[id];delete RAWS[id]}
 function decodeAll(){SAMPLES.forEach(n=>{if(BUF[n]!==undefined)return;BUF[n]=null;RAWS[n].then(ab=>{if(!ab)return;
   const p=ac.decodeAudioData(ab.slice(0),b=>{BUF[n]=b},()=>{});if(p&&p.then)p.then(b=>{BUF[n]=b},()=>{})})})}
 function playBuf(n,t,opt={}){const b=BUF[n];if(!b)return false;const s=ac.createBufferSource();s.buffer=b;
@@ -140,5 +144,5 @@ function stopLullaby(){if(!lull)return;const l=lull;lull=null;l.stop();l.out.gai
 
 const GAIN={vitr:.7,kroky:.9,voda:.6,ohen:.7,bzz:.6,cvrcek:.5,ptak:.6,hrom:1,sova:.8};
 function sfx(id,t){if(BUF[id]){playBuf(id,t,{vary:!/^(hrom|dest|voda|ohen|vitr)$/.test(id),gain:GAIN[id]});return}if(S[id])S[id](t)}
-window.USACEK_AUDIO={LABELS,playSoft,MOODS,LOOPS,startLoop,stopLoop,stopAllLoops,activeLoops:()=>Object.keys(loops),init,play(id){if(!S[id]&&!SAMPLES.includes(id))return;init();sfx(id,ac.currentTime+.03)},hasSample:id=>!!BUF[id],setVolume(v){vol=v;if(master)master.gain.value=v},ambient,stopAmbient,lullaby,stopLullaby,get lullOn(){return!!lull}};
+window.USACEK_AUDIO={LABELS,playSoft,addSample,removeSample,MOODS,LOOPS,startLoop,stopLoop,stopAllLoops,activeLoops:()=>Object.keys(loops),init,play(id){if(!S[id]&&!SAMPLES.includes(id))return;init();sfx(id,ac.currentTime+.03)},hasSample:id=>!!BUF[id],setVolume(v){vol=v;if(master)master.gain.value=v},ambient,stopAmbient,lullaby,stopLullaby,get lullOn(){return!!lull}};
 })();

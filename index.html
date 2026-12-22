@@ -101,6 +101,10 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pal{display:flex;flex-wrap:wrap;gap:8px}
 .pal button{min-height:40px;padding:0 14px;font-size:15px}
 .pal button.play{background:var(--a);color:#fff;box-shadow:none}
+.pal button.mine{box-shadow:inset 0 0 0 2px var(--f)}
+#palMine .del{min-width:40px;padding:0 10px;margin-inline-start:-6px;color:var(--a)}
+#recGo.on{background:var(--a);color:#fff}
+.recbar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0}.recbar i{display:block;height:100%;width:0;background:var(--a);transition:width .2s linear}
 .empty{color:var(--mute);padding:20px 0}
 </style>
 <main id="lib">
@@ -130,6 +134,10 @@ h2.sec{font-size:28px;margin:34px 0 10px}
   <h2 class="sec">Zvuková paleta</h2>
   <p class="note">Klepni a poslechni si. Stejné zvuky vložíš i do vlastních pohádek.</p>
   <div class="pal" id="palLib"></div>
+  <h3 style="font-size:22px;margin:22px 0 8px">Moje zvuky</h3>
+  <p class="note">Nahraj si vlastní zvuk mikrofonem a pojmenuj ho. Pak ho vložíš do svých pohádek v editoru.</p>
+  <div class="pal" id="palMine"></div>
+  <div class="pal" style="margin-top:8px"><button class="pri" id="recBtn">Nahrát vlastní zvuk</button></div>
   <h3 style="font-size:22px;margin:22px 0 8px">Dlouhé zvuky</h3>
   <p class="note">Hrají, dokud je nevypneš. V pohádce začnou u jednoho slova a plynule dozní o pár vět dál.</p>
   <div class="pal" id="palLoop"></div>
@@ -344,6 +352,15 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
 .qz .ttxt{font-size:30px;font-weight:800;padding:18px 0;font-family:"Baloo 2",Nunito,sans-serif}
 .stars{color:#e0a020;font-weight:800}
 </style>
+<div class="ov" id="recOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="recH" style="width:min(560px,100%)">
+  <h2 id="recH">Nahrát vlastní zvuk</h2>
+  <p>Klepni na „Nahrávat“, udělej zvuk (třeba zabručení, zaťukání nebo zazvonění) a klepni na „Hotovo“. Nahrávka může mít až 10 vteřin, ticho na začátku a na konci se samo ořízne.</p>
+  <div class="acts"><button class="pri" id="recGo">Nahrávat</button><button id="recPlay" disabled>Poslechnout</button></div>
+  <div class="recbar"><i id="recBar"></i></div>
+  <p id="recMsg" aria-live="polite"></p>
+  <label for="recName">Název zvuku</label><input id="recName" maxlength="30" placeholder="Třeba Medvěd bručí">
+  <div class="acts" style="justify-content:flex-end"><button id="recCancel">Zavřít</button><button class="pri" id="recSave" disabled>Uložit zvuk</button></div>
+</div></div>
 <div class="ov" id="tvOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="tvT" style="width:min(540px,100%)">
   <h2 id="tvT">Obrázky na monitoru</h2>
   <p>Na počítači otevři Měsíčka a vyber „Tento počítač bude monitor“. Na monitoru se objeví QR kód: vyfoť ho fotoaparátem iPhonu a klepni na odkaz. Nebo sem napiš čtyřmístný kód z monitoru. Mobil i počítač musí být na internetu.</p>
@@ -448,8 +465,8 @@ $('lib').onclick=e=>{const t=e.target.closest('[data-fav],[data-open],[data-read
 $('sort').onchange=renderLib;
 document.querySelectorAll('[data-agef]').forEach(b=>b.onclick=()=>{ageF=ageF===b.dataset.agef?'':b.dataset.agef;LS.set('usacek.agef',ageF);renderLib()});
 
-const palette=(el,fn)=>{el.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<button data-s="${k}">${v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button[data-s]');if(b)fn(b.dataset.s,b)}};
-palette($('palLib'),(s,b)=>{AU.play(s);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),700)});
+const palette=(el,fn,only)=>{el.innerHTML=Object.entries(SOUNDS).filter(([k])=>!only||only(k)).map(([k,v])=>`<button data-s="${k}"${k[0]==='u'?' class="mine"':''}>${esc(v)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button[data-s]');if(b)fn(b.dataset.s,b)}};
+const palLibFn=(s,b)=>{AU.play(s);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),700)};palette($('palLib'),palLibFn,k=>k[0]!=='u');
 $('palLoop').innerHTML=Object.entries(AU.LOOPS).map(([k,v])=>`<button data-l="${k}">${v}</button>`).join('');
 $('palLoop').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;const id=b.dataset.l;if(AU.activeLoops().includes(id)){AU.stopLoop(id);b.classList.remove('play')}else{AU.startLoop(id);b.classList.add('play')}};
 
@@ -475,7 +492,7 @@ $('dDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure
 /* ---------- EDITOR ---------- */
 let editing=null;
 const moodOpts=sel=>`<option value="">Bez podkresu</option>`+Object.entries(AU.MOODS).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${v}</option>`).join('');
-palette($('palEd'),s=>{AU.play(s);const ta=$('edX'),p=ta.selectionStart,ins=` {${s}} `;ta.value=ta.value.slice(0,p)+ins+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length});
+const palEdFn=s=>{AU.play(s);const ta=$('edX'),p=ta.selectionStart,ins=` {${s}} `;ta.value=ta.value.slice(0,p)+ins+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length};palette($('palEd'),palEdFn);
 $('palEdLoop').innerHTML=Object.entries(AU.LOOPS).map(([k,v])=>`<button data-ins="{+${k}}">${v}: začít</button><button data-ins="{-${k}}">ztišit</button>`).join('');
 $('palEdLoop').onclick=e=>{const b=e.target.closest('button[data-ins]');if(!b)return;const ta=$('edX'),p=ta.selectionStart,ins=` ${b.dataset.ins} `;ta.value=ta.value.slice(0,p)+ins+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length};
 const BGN={les:'Les',noc:'Les v noci',dvur:'Dvůr',svetnice:'Světnice',nora:'Liščí nora',potok:'Potok',louka:'Louka',bourka:'Bouřka',zahrada:'Zahrada',pernik:'Perníková chaloupka',hora:'Hora s ohněm',zima:'Zima',ves:'Vesnice',duha:'Duha'};
@@ -690,6 +707,47 @@ if(inClaude)(async()=>{try{const s=await claude.use('sample');if(s){sampler=s;if
   if(s==='available'){b.hidden=false;b.onclick=async()=>{try{await dk.install.request();b.textContent='Nainstalováno'}catch(e){}}}
   else if(s==='installed'&&dk.install.open){b.hidden=false;b.textContent='Otevřít v aplikaci';b.onclick=()=>dk.install.open()}}catch(e){}})();
 (async()=>{try{if(window.claude&&claude.use)await claude.use('ui')}catch(e){}})();
+
+/* ---------- MOJE ZVUKY (nahrané mikrofonem, uložené v prohlížeči) ---------- */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('mesicek',1);r.onupgradeneeded=()=>r.result.createObjectStore('sounds',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('sounds',mode),st=t.objectStore('sounds'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  all(){return this.tx('readonly',st=>st.getAll())},put(o){return this.tx('readwrite',st=>st.put(o))},del(id){return this.tx('readwrite',st=>st.delete(id))}};
+let mySounds=[];
+function refreshPals(){palette($('palEd'),palEdFn);
+  $('palMine').innerHTML=mySounds.length?mySounds.map(m=>`<button data-s="${m.id}" class="mine">${esc(m.label)}</button><button class="del" data-del="${m.id}" aria-label="Smazat zvuk ${esc(m.label)}">✕</button>`).join(''):'<span class="note">Zatím tu žádný není.</span>'}
+$('palMine').onclick=async e=>{const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del;if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Smazat?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='✕'}},3000);return}
+    try{await IDB.del(id)}catch(x){}mySounds=mySounds.filter(m=>m.id!==id);AU.removeSample(id);refreshPals();return}
+  const b=e.target.closest('[data-s]');if(b){AU.init();palLibFn(b.dataset.s,b)}};
+(async()=>{try{mySounds=(await IDB.all()).filter(m=>m&&m.data instanceof ArrayBuffer).sort((a,b)=>a.t-b.t);mySounds.forEach(m=>AU.addSample(m.id,m.data,m.label))}catch(e){}refreshPals()})();
+// recording: microphone -> trimmed, normalised mono WAV (plays on iPhone and Windows alike)
+let recMR=null,recStream=null,recWav=null,recTimer=null,recT0=0;
+function toWav(buf){const ch=buf.numberOfChannels,n=buf.length,x=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(x[i]));if(pk<.01)return null;
+  const th=pk*.06,sr=buf.sampleRate;let a=0,b=n-1;while(a<n&&Math.abs(x[a])<th)a++;while(b>a&&Math.abs(x[b])<th)b--;a=Math.max(0,a-Math.round(sr*.05));b=Math.min(n-1,b+Math.round(sr*.25));
+  const len=b-a+1,g=.9/pk,fade=Math.round(sr*.02),out=new DataView(new ArrayBuffer(44+len*2)),w=(o,t)=>[...t].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');out.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++){let v=x[a+i]*g;if(i<fade)v*=i/fade;if(len-i<fade)v*=(len-i)/fade;out.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true)}return out.buffer}
+function recStop(){clearInterval(recTimer);try{recMR&&recMR.state!=='inactive'&&recMR.stop()}catch(e){}}
+function recUi(on){$('recGo').classList.toggle('on',on);$('recGo').textContent=on?'Hotovo':'Nahrávat';if(!on)$('recBar').style.width='0'}
+$('recBtn').onclick=()=>{recWav=null;$('recName').value='';$('recMsg').textContent='';$('recPlay').disabled=$('recSave').disabled=true;recUi(false);$('recOv').hidden=false;AU.init()};
+$('recGo').onclick=async()=>{if(recMR&&recMR.state==='recording'){recStop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){$('recMsg').textContent='Tady se nahrávat nedá. Zkus Safari na iPhonu, nebo Chrome či Edge.';return}
+  try{stopMic()}catch(e){}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('recMsg').textContent='Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče a zkus to znovu.';return}
+  const parts=[];recMR=new MediaRecorder(recStream);recMR.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  recMR.onstop=async()=>{recUi(false);recStream.getTracks().forEach(t=>t.stop());$('recMsg').textContent='Upravuji nahrávku…';
+    try{const ab=await new Blob(parts,{type:recMR.mimeType||'audio/mp4'}).arrayBuffer();const ac=AU.init();const buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+      recWav=toWav(buf);if(!recWav){$('recMsg').textContent='Nahrávka je moc tichá. Zkus to blíž u mikrofonu.';return}
+      $('recMsg').textContent=`Hotovo, nahrávka má ${(new DataView(recWav).getUint32(40,true)/2/buf.sampleRate).toFixed(1)} s. Poslechni si ji, pojmenuj a ulož.`;$('recPlay').disabled=false;$('recSave').disabled=false;$('recName').focus()}
+    catch(e){$('recMsg').textContent='Nahrávku se nepodařilo zpracovat. Zkus to prosím znovu.'}};
+  recMR.start();recT0=Date.now();recUi(true);$('recMsg').textContent='Nahrávám…';
+  recTimer=setInterval(()=>{const t=(Date.now()-recT0)/1000;$('recBar').style.width=Math.min(100,t*10)+'%';if(t>=10)recStop()},200)};
+$('recPlay').onclick=()=>{if(!recWav)return;const ac=AU.init();ac.decodeAudioData(recWav.slice(0),b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()},()=>{})};
+$('recSave').onclick=async()=>{const label=$('recName').value.trim();if(!recWav)return;if(!label){$('recMsg').textContent='Napiš ještě název zvuku.';$('recName').focus();return}
+  const m={id:'u'+Date.now().toString(36),label:label.slice(0,30),data:recWav,t:Date.now()};
+  try{await IDB.put(m)}catch(e){$('recMsg').textContent='Zvuk se nepodařilo uložit. Není plná paměť prohlížeče?';return}
+  mySounds.push(m);AU.addSample(m.id,m.data,m.label);refreshPals();$('recOv').hidden=true};
+$('recCancel').onclick=()=>{recStop();$('recOv').hidden=true};
 
 /* ---------- MONITOR (obrázky na druhé obrazovce) ---------- */
 if(TV.isScreen)TV.screen();

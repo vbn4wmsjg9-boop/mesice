@@ -102,7 +102,9 @@ function screen(){
   addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
   const AUF=['play','playSoft','startLoop','stopLoop','stopAllLoops','ambient','stopAmbient','lullaby','stopLullaby','setVolume'];
   function silence(){try{AU.stopAllLoops(1.5);AU.stopAmbient(2);AU.stopLullaby()}catch(e){}}
-  function onAu(m){const f=String(m.f||''),a=(Array.isArray(m.a)?m.a:[]).slice(0,2).map(v=>typeof v==='string'?v.slice(0,30):typeof v==='number'&&isFinite(v)?v:v&&typeof v==='object'?v:undefined);
+  function onAu(m){const f=String(m.f||''),a=(Array.isArray(m.a)?m.a:[]).slice(0,3).map(v=>typeof v==='string'?v.slice(0,40):typeof v==='number'&&isFinite(v)?v:ArrayBuffer.isView(v)?v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength):v&&typeof v==='object'?v:undefined);
+    if(f==='addSample'){if(typeof a[0]==='string'&&a[2] instanceof ArrayBuffer&&a[2].byteLength<4e6)AU.addSample(a[0],a[2],a[1]);return}
+    if(f==='removeSample'){if(typeof a[0]==='string'&&a[0][0]==='u')AU.removeSample(a[0]);return}
     if(f==='silence'){audioWanted=false;sndHint.hidden=true;silence();return}
     audioWanted=true;if(audioState()!=='running')sndHint.hidden=false;
     try{if(f==='sync'){const o=a[0]||{};silence();if(typeof o.vol==='number')AU.setVolume(o.vol);
@@ -143,11 +145,14 @@ function emit(s,text){const was=ctl.state;ctl.state=s;if(ctl.audio&&(was==='on')
 // sounds on the computer: while the monitor is connected the phone stays silent and tells the computer what to play
 let route=(()=>{try{return localStorage.getItem('mesicek.tvsound')!=='0'}catch(e){return true}})();
 const routed=()=>route&&ctl.state==='on'&&ctl.conn&&ctl.conn.open;
-function attachAudio(AU){if(ctl.audio)return;let vol=.8,amb=null;const orig={};
+function attachAudio(AU){if(ctl.audio)return;let vol=.8,amb=null;const orig={},own=new Map();
   ['play','playSoft','startLoop','stopLoop','stopAllLoops','ambient','stopAmbient','lullaby','stopLullaby'].forEach(f=>{orig[f]=AU[f];
     AU[f]=(...a)=>{if(f==='ambient')amb=a[0]||null;if(f==='stopAmbient')amb=null;if(routed())send({t:'au',f,a});return orig[f].apply(AU,a)}});
+  // own recordings travel to the computer too, so they can play there
+  orig.addSample=AU.addSample;AU.addSample=(id,ab,label)=>{own.set(id,[label,ab]);if(routed())send({t:'au',f:'addSample',a:[id,label,ab]});return orig.addSample(id,ab,label)};
+  orig.removeSample=AU.removeSample;AU.removeSample=id=>{own.delete(id);if(routed())send({t:'au',f:'removeSample',a:[id]});return orig.removeSample(id)};
   orig.setVolume=AU.setVolume;AU.setVolume=v=>{vol=v;if(routed())send({t:'au',f:'setVolume',a:[v]});orig.setVolume(routed()?0:v)};
-  ctl.audio={apply(){if(routed()){orig.setVolume(0);send({t:'au',f:'sync',a:[{vol,loops:AU.activeLoops(),amb,lull:AU.lullOn}]})}else orig.setVolume(vol)},
+  ctl.audio={apply(){if(routed()){orig.setVolume(0);own.forEach(([label,ab],id)=>send({t:'au',f:'addSample',a:[id,label,ab]}));send({t:'au',f:'sync',a:[{vol,loops:AU.activeLoops(),amb,lull:AU.lullOn}]})}else orig.setVolume(vol)},
     off(){send({t:'au',f:'silence'});orig.setVolume(vol)}}}
 function send(m){try{if(ctl.conn&&ctl.conn.open)ctl.conn.send(m)}catch(e){}}
 async function connect(code){code=String(code||'').replace(/\D/g,'');if(code.length!==4){emit('off','Kód má 4 číslice, najdeš ho na monitoru.');return}
