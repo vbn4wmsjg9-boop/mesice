@@ -224,8 +224,8 @@ h2.sec{font-size:28px;margin:34px 0 10px}
     <h2 id="dT"></h2>
     <div class="meta" id="dMeta"></div>
     <p id="dD"></p>
-    <b>O čem si pak povídat</b>
-    <ul id="dQ"></ul>
+    <div class="dq"><b>O čem si pak povídat</b>
+    <ul id="dQ"></ul></div>
     <div class="acts"><button class="pri" id="dRead">Číst pohádku</button><button id="dFav"></button><button id="dEdit" hidden>Upravit</button><button id="dDel" hidden>Smazat</button><button id="dClose">Zavřít</button></div>
   </div>
 </div></div></div>
@@ -246,6 +246,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .scene{margin:.4em 0 1em;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .scene svg{display:block;width:100%;height:auto}
 .text.nopics .scene{display:none}
+body.m-phone .text .scene,body.m-phone #picBtn,body.m-phone .dq{display:none}
 .scene .ch{animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3px)}}
 .cov svg{display:block;width:100%;height:100%}
@@ -681,7 +682,7 @@ function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('
   $('tvNoteT').textContent=nt;$('tvNote').hidden=!nt;$('tvConnectLib').hidden=!tvm||on;$('tvBtn').hidden=!tvm}
 // reading mode: phone only, or phone + pictures on the computer monitor
 let readMode=LS.get('usacek.mode','phone');
-function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);$('modeName').textContent=readMode==='tv'?'Mobil + obrázky na monitoru':'Jen mobil';
+function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);document.body.classList.toggle('m-phone',readMode==='phone');$('modeName').textContent=readMode==='tv'?'Mobil + obrázky na monitoru':'Jen mobil';
   if(readMode==='phone'&&TV.state!=='off'){$('tvOv').hidden=true;TV.disconnect()}tvUi(TV.state)}
 // start screen: choose where you read before choosing a story
 function showStart(){document.querySelectorAll('[data-start]').forEach(b=>{const l=b.dataset.start===readMode;b.classList.toggle('last',l);b.querySelector('.lastb')?.remove();if(l)b.insertAdjacentHTML('beforeend','<span class="lastb">naposledy</span>')});$('start').hidden=false}
