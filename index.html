@@ -42,6 +42,9 @@ header small{display:block;font-size:14px;opacity:.8;font-family:Nunito,system-u
 body.reading header{display:none}
 header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55}
 #stats{font-size:14px;font-weight:700;background:#ffffff1f;padding:6px 12px;border-radius:999px}
+.hmode{display:inline-flex;background:#ffffff1f;border-radius:999px;padding:3px;gap:2px}
+header .hmode button{min-height:32px;padding:0 12px;font-size:14px;box-shadow:none;background:transparent;color:#fbf6ea;display:inline-flex;align-items:center;gap:6px;opacity:.8}
+header .hmode button[aria-pressed="true"]{background:#fbf6ea;color:var(--f);opacity:1}
 </style>
 <section id="start" hidden aria-labelledby="stQ">
   <svg width="88" height="88" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="stcr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#stcr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="31" r="2.6" fill="#e5533d" opacity=".5"/></svg>
@@ -60,6 +63,7 @@ header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #f
     <div><h1>Měsíček</h1><small>pohádky na dobrou noc</small></div>
   </div>
   <span id="stats"></span>
+  <div class="hmode" role="group" aria-label="Režim čtení"><button data-hm="phone" aria-pressed="true"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><rect x="1" y="1" width="10" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Jen mobil</button><button data-hm="tv" aria-pressed="false"><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><rect x="1" y="1" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h6M10 13v4" stroke="currentColor" stroke-width="2"/></svg>S monitorem</button></div>
   <button id="install" hidden>Nainstalovat jako aplikaci</button>
   <button id="tvOpen">Promítat na monitor</button>
   <button id="wishBtn">Pohádka na přání</button>
@@ -97,7 +101,6 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .empty{color:var(--mute);padding:20px 0}
 </style>
 <main id="lib">
-  <div class="modebar"><span>Režim: <b id="modeName">Jen mobil</b></span><button id="modeChange">Změnit</button></div>
   <div id="tvNote" class="tvnote" hidden><span id="tvNoteT" role="status"></span><button class="pri" id="tvConnectLib" hidden>Připojit monitor</button></div>
   <section class="hero">
     <div>
@@ -200,7 +203,6 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pan .pal button{min-height:36px;font-size:14px}
 @media (max-width:700px),(max-height:500px){#tvOpen{display:none}}
 #tvBtn.on{background:var(--f);color:#fbf6ea}
-.modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.modebar button{min-height:36px;padding:0 14px;font-size:15px}
 #start{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 30%,#2c6a5c,#1f4d43 45%,#12302a);color:#fbf6ea;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 18px 28px;display:flex;flex-direction:column;align-items:center;text-align:center}
 #start[hidden]{display:none}
 #start h1{font-size:44px;margin:.1em 0 0;color:#f6dc8c}
@@ -682,14 +684,14 @@ function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('
   $('tvNoteT').textContent=nt;$('tvNote').hidden=!nt;$('tvConnectLib').hidden=!tvm||on;$('tvBtn').hidden=!tvm}
 // reading mode: phone only, or phone + pictures on the computer monitor
 let readMode=LS.get('usacek.mode','phone');
-function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);document.body.classList.toggle('m-phone',readMode==='phone');$('modeName').textContent=readMode==='tv'?'Mobil + obrázky na monitoru':'Jen mobil';
+function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);document.body.classList.toggle('m-phone',readMode==='phone');document.querySelectorAll('[data-hm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hm===readMode));
   if(readMode==='phone'&&TV.state!=='off'){$('tvOv').hidden=true;TV.disconnect()}tvUi(TV.state)}
 // start screen: choose where you read before choosing a story
 function showStart(){document.querySelectorAll('[data-start]').forEach(b=>{const l=b.dataset.start===readMode;b.classList.toggle('last',l);b.querySelector('.lastb')?.remove();if(l)b.insertAdjacentHTML('beforeend','<span class="lastb">naposledy</span>')});$('start').hidden=false}
 document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{AU.init();setMode(b.dataset.start);$('start').hidden=true;window.scrollTo(0,0);
   if(readMode==='tv'&&TV.state!=='on')$('tvBtn').click()});
 $('startPc').onclick=()=>{location.href=location.pathname+'?platno'};
-$('modeChange').onclick=showStart;
+document.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{if(b.dataset.hm===readMode)return;setMode(b.dataset.hm);if(readMode==='tv'&&TV.state!=='on')$('tvBtn').click()});
 let tvAuto=false;
 TV.onState(tvUi);setMode(readMode);
 if(!TV.isScreen&&!new URLSearchParams(location.search).get('tv'))showStart();TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
