@@ -16,13 +16,13 @@ function screen(){
 #tv{position:fixed;inset:0;background:#0b1512;color:#f3ecdc;font:20px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;cursor:default}
 #tv.idle{cursor:none}
 .tvL{position:absolute;inset:0;opacity:0;transition:opacity 2.6s ease}
-.tvL.on{opacity:1}
+.tvL.tvOn{opacity:1}
 .tvL svg{width:100%;height:100%;display:block}
-.tvL.on svg{animation:tvDrift 48s ease-in-out infinite alternate}
+.tvL.tvOn svg{animation:tvDrift 48s ease-in-out infinite alternate}
 @keyframes tvDrift{from{transform:scale(1)}to{transform:scale(1.06) translate(-1%,-1%)}}
 .tvL .ch{animation:tvBob 4s ease-in-out infinite}
 @keyframes tvBob{50%{transform:translateY(-2px)}}
-@media (prefers-reduced-motion:reduce){.tvL.on svg,.tvL .ch{animation:none}}
+@media (prefers-reduced-motion:reduce){.tvL.tvOn svg,.tvL .ch{animation:none}}
 .tvDim{position:absolute;inset:0;background:#000;pointer-events:none;transition:opacity 1.5s;opacity:0}
 .tvInfo{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#1f4d43,#0b1512 70%);transition:opacity 1.2s}
 .tvInfo.hide{opacity:0;pointer-events:none}
@@ -34,18 +34,26 @@ function screen(){
 #tv button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:12px 22px;background:#f3ecdc;color:#1f4d43;cursor:pointer}
 #tv button.g{background:transparent;color:#f3ecdc;box-shadow:inset 0 0 0 2px #ffffff55}
 .tvTitle{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:600 52px/1.2 Fredoka,Nunito,sans-serif;color:#fff;text-shadow:0 2px 18px #000a;opacity:0;transition:opacity 1.5s;pointer-events:none;padding:0 5%}
-.tvTitle.on{opacity:1}
+.tvTitle.tvOn{opacity:1}
 .tvBar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffffff14}
 .tvBar i{display:block;height:100%;width:0;background:#f6dc8c88;transition:width 1.2s}
 .tvTools{position:absolute;top:14px;right:14px;display:flex;gap:8px;opacity:0;transition:opacity .4s}
 #tv:not(.idle) .tvTools{opacity:1}
 .tvConn{position:absolute;top:16px;left:18px;font-size:15px;opacity:.55}
 #tv.idle .tvConn{opacity:0}
-.tvInfo:not(.hide)~.tvTools{display:none}`);
+.tvInfo:not(.hide)~.tvTools{display:none}
+.tvSky{position:absolute;inset:0;background:linear-gradient(#060d1c,#13233d 60%,#1d3047);opacity:0;transition:opacity 4s ease}
+.tvSky.tvOn{opacity:1}
+.tvSky svg{width:100%;height:100%;display:block}
+.tvSky .st{animation:tvTw 5s ease-in-out infinite}
+@keyframes tvTw{50%{opacity:.25}}
+.tvSky .mn{animation:tvMoon 9s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes tvMoon{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.tvSky .st,.tvSky .mn{animation:none}}`);
   document.body.classList.add('tvmode');
   const moon='<svg width="110" height="110" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="tvcr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#tvcr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
   const tv=document.createElement('div');tv.id='tv';
-  tv.innerHTML=`<div class="tvL"></div><div class="tvL"></div><div class="tvDim"></div>
+  tv.innerHTML=`<div class="tvL"></div><div class="tvL"></div><div class="tvSky"></div><div class="tvDim"></div>
 <div class="tvTitle"></div><div class="tvBar"><i></i></div><div class="tvConn"></div>
 <div class="tvInfo"><div>${moon}<h1>Měsíček</h1><p class="tvLead">Připravuji kód…</p><div class="tvCode">&nbsp;</div><p class="tvMsg"></p>
 <div class="tvBtns"><button class="tvFs">Celá obrazovka</button><button class="g tvBack">Zpět do knihovny</button></div></div></div>
@@ -66,16 +74,26 @@ function screen(){
   function showInfo(on,text){info.classList.toggle('hide',!on);if(text!=null)msg.textContent=text}
   function show(spec){if(!spec||spec===curSpec)return;curSpec=spec;const nx=L[1-front];
     nx.innerHTML=SC.scene(spec).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ');
-    nx.classList.add('on');L[front].classList.remove('on');front=1-front}
+    nx.classList.add('tvOn');L[front].classList.remove('tvOn');front=1-front}
   function sceneAt(p){if(!story||!story.sc||!story.sc.length)return null;let s=story.sc[0][1];for(const [i,spec] of story.sc){if(i<=p)s=spec;else break}return s}
   function setPos(p){if(!story)return;show(sceneAt(p));bar.style.width=(story.n?Math.min(1,p/story.n)*100:0)+'%'}
-  function flashTitle(t){title.textContent=t;title.classList.add('on');clearTimeout(titleT);titleT=setTimeout(()=>title.classList.remove('on'),7000)}
+  function flashTitle(t){title.textContent=t;title.classList.add('tvOn');clearTimeout(titleT);titleT=setTimeout(()=>title.classList.remove('tvOn'),7000)}
+  const sky=q('.tvSky');let nightOn=false;
+  function skySvg(){let st='';for(let k=0;k<70;k++){const x=(k*137.5%1600)|0,y=(k*89.3%620)|0,r=(k%5===0?2.4:k%3===0?1.6:1.1);st+=`<circle class="st" cx="${x}" cy="${y}" r="${r}" fill="#fff8e0" style="animation-delay:${(k*0.37%5).toFixed(2)}s"/>`}
+    return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${st}
+<g class="mn"><defs><mask id="tvsm"><rect x="1000" y="80" width="400" height="400" fill="#fff"/><circle cx="1255" cy="215" r="120" fill="#000"/></mask></defs>
+<circle cx="1185" cy="270" r="145" fill="#f6dc8c" mask="url(#tvsm)"/><path d="M1080 262q26 26 52 0" stroke="#1f4d43" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="1110" cy="322" r="17" fill="#e5533d" opacity=".35"/></g>
+<path d="M0 820q200-60 400-20t420 10 420-30 360 20V900H0Z" fill="#0b1a26"/><path d="M0 860q260-40 520-10t540 0 540-20V900H0Z" fill="#08131c"/></svg>`}
+  // end of the story: calm night sky, then the picture slowly darkens so children can fall asleep
+  function night(){if(nightOn)return;nightOn=true;sky.innerHTML=skySvg();sky.classList.add('tvOn');L.forEach(l=>l.classList.remove('tvOn'));curSpec=null;
+    setTimeout(()=>{if(!nightOn)return;dim.style.transition='opacity 90s linear';dim.style.opacity=.85},9000)}
+  function dawn(){if(!nightOn)return;nightOn=false;sky.classList.remove('tvOn');dim.style.transition='opacity 1.5s';dim.style.opacity=dimOn?.45:0}
   function onData(m){if(!m||typeof m!=='object')return;
-    if(m.t==='story'){story={id:m.id,n:m.n|0,sc:Array.isArray(m.sc)?m.sc.filter(x=>Array.isArray(x)&&typeof x[1]==='string').sort((a,b)=>a[0]-b[0]):[]};
+    if(m.t==="story"){dawn();story={id:m.id,n:m.n|0,sc:Array.isArray(m.sc)?m.sc.filter(x=>Array.isArray(x)&&typeof x[1]==='string').sort((a,b)=>a[0]-b[0]):[]};
       showInfo(false);curSpec=null;setPos(m.p|0);flashTitle(String(m.title||'').slice(0,120))}
-    else if(m.t==='pos'){setPos(m.p|0);if(m.p>0)title.classList.remove('on')}
-    else if(m.t==='end'){bar.style.width='100%';flashTitle('Dobrou noc')}
-    else if(m.t==='lib'){story=null;flashTitle('Vybíráme pohádku…')}}
+    else if(m.t==='pos'){if(nightOn&&story&&(m.p|0)<story.n)dawn();setPos(m.p|0);if(m.p>0&&!nightOn)title.classList.remove('tvOn')}
+    else if(m.t==='end'){bar.style.width='100%';night();flashTitle('Dobrou noc')}
+    else if(m.t==='lib'){story=null;if(!nightOn)flashTitle('Vybíráme pohádku…')}}
   function newCode(){return String(Math.floor(1000+Math.random()*9000))}
   async function start(){let Peer;try{Peer=await lib()}catch(e){lead.textContent='Nepodařilo se načíst spojení. Je počítač připojený k internetu?';setTimeout(start,5000);return}
     code=sessionStorage.getItem('mesicek.tvcode')||newCode();

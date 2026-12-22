@@ -484,7 +484,7 @@ function syncLoops(){const want=new Set();for(let k=0;k<Math.min(pos,words.lengt
   const n=[...want].map(id=>AU.LOOPS[id]);$('loopInfo').textContent=n.length?'Teď zní: '+n.join(', '):'';$('loopInfo').hidden=!n.length}
 function finish(){TV.end();if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
   const n=done.length,lv=n>=10?'Pohádkový mistr':n>=5?'Zlatý čtenář':n>=3?'Stříbrný čtenář':'Bronzový čtenář';
-  $('badgeMsg').textContent=`Máte přečteno ${n} z ${all().length} pohádek. Odznak: ${lv}.`;setTimeout(()=>AU.play('zvonek'),1200)}
+  $('badgeMsg').textContent=`Máte přečteno ${n} z ${all().length} pohádek. Odznak: ${lv}.`;setTimeout(()=>AU.playSoft('zvonek'),1500);if($('mood').value){AU.stopAmbient(15);$('mood').value=''}}
 // i = index of reached word; skipped trigger words (more than 3 back) are not played late
 function advanceTo(i){i=Math.min(i,words.length-1);if(i<pos)return;
   for(let k=pos;k<=i;k++){const w=words[k];if(w.s&&!played.has(k)&&i-k<=3)playW(w);played.add(k)}

@@ -124,7 +124,9 @@ function ambient(mood){stopAmbient();if(!mood)return;init();const t=ac.currentTi
   const quiet=G(.25,master);const saved=dry;
   let timer;const tick=()=>{const id=ev[Math.floor(Math.random()*ev.length)];const d0=dry;dry=quiet;try{sfx(id,ac.currentTime+.05)}catch(e){}dry=d0;timer=setTimeout(tick,R(3500,8000))};timer=setTimeout(tick,1500);
   quiet.rev=dry.rev;amb={out,nodes,stop(){clearTimeout(timer)}}}
-function stopAmbient(){if(!amb)return;const a=amb;amb=null;a.stop();a.out.gain.linearRampToValueAtTime(0,ac.currentTime+1);setTimeout(()=>a.nodes.forEach(n=>{try{n.stop()}catch(e){}}),1200)}
+function stopAmbient(fade){if(!amb)return;fade=fade||1;const a=amb;amb=null;a.stop();const g=a.out.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+fade);setTimeout(()=>a.nodes.forEach(n=>{try{n.stop()}catch(e){}}),fade*1000+300)}
+// a softer version of a sound, for the quiet end of a story
+function playSoft(id){if(!S[id]&&!SAMPLES.includes(id))return;init();const d0=dry;const q=G(.35,master);q.rev=dry.rev;dry=q;try{sfx(id,ac.currentTime+.03)}finally{dry=d0}}
 
 // ---- lullaby (sleep music) ----
 let lull=null;
@@ -138,5 +140,5 @@ function stopLullaby(){if(!lull)return;const l=lull;lull=null;l.stop();l.out.gai
 
 const GAIN={vitr:.7,kroky:.9,voda:.6,ohen:.7,bzz:.6,cvrcek:.5,ptak:.6,hrom:1,sova:.8};
 function sfx(id,t){if(BUF[id]){playBuf(id,t,{vary:!/^(hrom|dest|voda|ohen|vitr)$/.test(id),gain:GAIN[id]});return}if(S[id])S[id](t)}
-window.USACEK_AUDIO={LABELS,MOODS,LOOPS,startLoop,stopLoop,stopAllLoops,activeLoops:()=>Object.keys(loops),init,play(id){if(!S[id]&&!SAMPLES.includes(id))return;init();sfx(id,ac.currentTime+.03)},hasSample:id=>!!BUF[id],setVolume(v){vol=v;if(master)master.gain.value=v},ambient,stopAmbient,lullaby,stopLullaby,get lullOn(){return!!lull}};
+window.USACEK_AUDIO={LABELS,playSoft,MOODS,LOOPS,startLoop,stopLoop,stopAllLoops,activeLoops:()=>Object.keys(loops),init,play(id){if(!S[id]&&!SAMPLES.includes(id))return;init();sfx(id,ac.currentTime+.03)},hasSample:id=>!!BUF[id],setVolume(v){vol=v;if(master)master.gain.value=v},ambient,stopAmbient,lullaby,stopLullaby,get lullOn(){return!!lull}};
 })();
