@@ -43,6 +43,16 @@ body.reading header{display:none}
 header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55}
 #stats{font-size:14px;font-weight:700;background:#ffffff1f;padding:6px 12px;border-radius:999px}
 </style>
+<section id="start" hidden aria-labelledby="stQ">
+  <svg width="88" height="88" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="stcr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#stcr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="31" r="2.6" fill="#e5533d" opacity=".5"/></svg>
+  <h1>Měsíček</h1>
+  <h2 id="stQ">Jak dnes budeš číst?</h2>
+  <div class="stc">
+    <button data-start="phone"><svg viewBox="0 0 96 70" aria-hidden="true"><rect x="34" y="4" width="28" height="62" rx="6" fill="#1f4d43"/><rect x="38" y="12" width="20" height="44" rx="2" fill="#f6dc8c"/></svg>Jen mobil<small>Čteš z mobilu, zvuky hrají z mobilu.</small></button>
+    <button data-start="tv"><svg viewBox="0 0 96 70" aria-hidden="true"><rect x="2" y="6" width="60" height="40" rx="4" fill="#1f4d43"/><rect x="7" y="11" width="50" height="30" fill="#2c6a5c"/><circle cx="46" cy="19" r="5" fill="#f6dc8c"/><path d="M7 41l14-12 10 8 8-5 18 9Z" fill="#f6dc8c" opacity=".8"/><rect x="26" y="46" width="12" height="8" fill="#1f4d43"/><rect x="18" y="54" width="28" height="4" rx="2" fill="#1f4d43"/><rect x="70" y="14" width="22" height="46" rx="5" fill="#1f4d43"/><rect x="73" y="20" width="16" height="32" rx="2" fill="#f6dc8c"/></svg>Mobil + obrázky na monitoru<small>Čteš z mobilu, počítač promítá obrázky a hraje zvuky.</small></button>
+  </div>
+  <button id="startPc">Tento počítač bude monitor (promítat obrázky)</button>
+</section>
 <header>
   <div class="logo">
     <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="cr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#cr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="31" r="2.6" fill="#e5533d" opacity=".55"/><path d="M14 36q3 1.6 6 0" stroke="#1f4d43" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M36 8l1.2 2.8 2.8 1.2-2.8 1.2L36 16l-1.2-2.8-2.8-1.2 2.8-1.2z" fill="#fbf6ea"/><path d="M40 26l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fbf6ea"/><circle cx="31" cy="36" r="1.3" fill="#fbf6ea"/></svg>
@@ -87,11 +97,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .empty{color:var(--mute);padding:20px 0}
 </style>
 <main id="lib">
-  <div class="modebar" role="group" aria-label="Jak budeš číst">
-    <span class="ml">Jak budeš číst?</span>
-    <button data-mode="phone" aria-pressed="true">Jen mobil</button>
-    <button data-mode="tv" aria-pressed="false">Mobil + obrázky na monitoru</button>
-  </div>
+  <div class="modebar"><span>Režim: <b id="modeName">Jen mobil</b></span><button id="modeChange">Změnit</button></div>
   <div id="tvNote" class="tvnote" hidden><span id="tvNoteT" role="status"></span><button class="pri" id="tvConnectLib" hidden>Připojit monitor</button></div>
   <section class="hero">
     <div>
@@ -194,8 +200,19 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pan .pal button{min-height:36px;font-size:14px}
 @media (pointer:coarse){#tvOpen{display:none}}
 #tvBtn.on{background:var(--f);color:#fbf6ea}
-.modebar{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:0 0 14px;max-width:720px}.modebar .ml{font-weight:700;margin-inline-end:4px}.modebar button{padding:6px 14px;line-height:1.2}
-@media(max-width:600px){.modebar{grid-template-columns:1fr 1fr}.modebar .ml{grid-column:1/-1}}
+.modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.modebar button{min-height:36px;padding:0 14px;font-size:15px}
+#start{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 30%,#2c6a5c,#1f4d43 45%,#12302a);color:#fbf6ea;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 18px 28px;display:flex;flex-direction:column;align-items:center;text-align:center}
+#start[hidden]{display:none}
+#start h1{font-size:44px;margin:.1em 0 0;color:#f6dc8c}
+#start h2{font-size:26px;margin:.6em 0 .8em;font-family:Nunito,system-ui,sans-serif}
+.stc{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:min(720px,100%)}
+.stc button{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;padding:22px 18px;border-radius:26px;background:#fbf6ea;color:#1d2a27;box-shadow:none;text-align:center;font-size:22px;position:relative}
+.stc button small{font-size:15px;font-weight:600;color:#5d6a66}
+.stc button svg{width:96px;height:70px}
+.stc button.last{box-shadow:0 0 0 4px #f6dc8c}
+.stc button .lastb{position:absolute;top:10px;right:14px;font-size:12px;background:#f6dc8c;color:#1f4d43;border-radius:999px;padding:2px 10px}
+#startPc{margin-top:22px;background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55}
+@media (pointer:coarse){#startPc{display:none}}
 .tvnote{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.tvnote[hidden]{display:none}.tvnote span{flex:1 1 220px}
 .tvnote{max-width:1200px;margin:0 auto 12px;padding:12px 18px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--f);font-weight:700}
 .pan .tvchk{display:flex;gap:10px;align-items:center;font-weight:600}.pan .tvchk input{width:auto;transform:scale(1.4)}
@@ -321,7 +338,7 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
 </style>
 <div class="ov" id="tvOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="tvT" style="width:min(540px,100%)">
   <h2 id="tvT">Obrázky na monitoru</h2>
-  <p>Na počítači otevři Měsíčka a klikni na „Promítat na monitor“. Na monitoru se objeví kód, napiš ho sem. Obrázky se pak mění podle toho, jak čteš. Mobil i počítač musí být na internetu.</p>
+  <p>Na počítači otevři Měsíčka a vyber „Tento počítač bude monitor“. Na monitoru se objeví QR kód: vyfoť ho fotoaparátem iPhonu a klepni na odkaz. Nebo sem napiš čtyřmístný kód z monitoru. Mobil i počítač musí být na internetu.</p>
   <label for="tvCode">Kód z monitoru</label>
   <input id="tvCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="1234">
   <label class="tvchk"><input type="checkbox" id="tvSnd"> Zvuky hraje počítač (má hlasitější reproduktory)</label>
@@ -482,7 +499,6 @@ function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;AU.stopAllLoo
   $('mood').innerHTML=moodOpts('');$('mood').value='';AU.stopAmbient();
   $('lib').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');window.scrollTo(0,0);
   reset(LS.get('usacek.pos',{})[id]||0,true);AU.init();
-  if(readMode==='tv'&&TV.state!=='on'&&TV.state!=='wait'&&!tvAsked&&!TV.isScreen){tvAsked=true;setTimeout(()=>$('tvBtn').click(),300)}
   TV.story({id:cur.id,title:cur.t,n:words.length,p:pos,sc:paras.reduce((o,p)=>{if(p.scene&&p.length)o.push([p[0].i,p.scene]);if(p.after&&p.length)o.push([p[p.length-1].i+1,p.after]);return o},[])});
   st(cur.mood?`Tip: zapni dole podkres „${AU.MOODS[cur.mood]}“. Pak klepni na „Čtu nahlas“ a začni číst.`:'Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.')}
 function reset(p,jump){pos=p||0;played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
@@ -661,16 +677,21 @@ function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('
   if(on&&!$('tvOv').hidden)setTimeout(()=>{$('tvOv').hidden=true},1200);
   if(s==='lost'&&!$('reader').hidden)st('Spojení s monitorem se přerušilo. Klepni na „Monitor“ a připoj se znovu.');
   const tvm=readMode==='tv';
-  const nt=!tvm?'':on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo. Klepni na „Připojit monitor“.':tvAuto&&text?text:'Monitor zatím není připojený. Na počítači klikni na „Promítat na monitor“ a QR kód vyfoť iPhonem, nebo klepni na „Připojit monitor“.';
+  const nt=!tvm?'':on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo. Klepni na „Připojit monitor“.':tvAuto&&text?text:'Monitor zatím není připojený. Na počítači vyber „Tento počítač bude monitor“ a QR kód vyfoť iPhonem, nebo klepni na „Připojit monitor“.';
   $('tvNoteT').textContent=nt;$('tvNote').hidden=!nt;$('tvConnectLib').hidden=!tvm||on;$('tvBtn').hidden=!tvm}
 // reading mode: phone only, or phone + pictures on the computer monitor
-let readMode=LS.get('usacek.mode','phone'),tvAsked=false;
-function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);
-  document.querySelectorAll('[data-mode]').forEach(b=>{const o=b.dataset.mode===readMode;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});
+let readMode=LS.get('usacek.mode','phone');
+function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);$('modeName').textContent=readMode==='tv'?'Mobil + obrázky na monitoru':'Jen mobil';
   if(readMode==='phone'&&TV.state!=='off'){$('tvOv').hidden=true;TV.disconnect()}tvUi(TV.state)}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+// start screen: choose where you read before choosing a story
+function showStart(){document.querySelectorAll('[data-start]').forEach(b=>{const l=b.dataset.start===readMode;b.classList.toggle('last',l);b.querySelector('.lastb')?.remove();if(l)b.insertAdjacentHTML('beforeend','<span class="lastb">naposledy</span>')});$('start').hidden=false}
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{AU.init();setMode(b.dataset.start);$('start').hidden=true;window.scrollTo(0,0);
+  if(readMode==='tv'&&TV.state!=='on')$('tvBtn').click()});
+$('startPc').onclick=()=>{location.href=location.pathname+'?platno'};
+$('modeChange').onclick=showStart;
 let tvAuto=false;
-TV.onState(tvUi);setMode(readMode);TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
+TV.onState(tvUi);setMode(readMode);
+if(!TV.isScreen&&!new URLSearchParams(location.search).get('tv'))showStart();TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
 $('tvBtn').onclick=()=>{if(!$('tvCode').value)$('tvCode').value=TV.lastCode();$('tvMsg').textContent=TV.state==='on'?'Monitor je připojený.':'';tvUi(TV.state);$('tvOv').hidden=false;if(TV.state!=='on')setTimeout(()=>$('tvCode').focus(),50)};
 $('tvConnectLib').onclick=()=>$('tvBtn').click();
 $('tvClose').onclick=()=>{$('tvOv').hidden=true};
