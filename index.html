@@ -51,6 +51,7 @@ header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #f
   </div>
   <span id="stats"></span>
   <button id="install" hidden>Nainstalovat jako aplikaci</button>
+  <button id="tvOpen">Promítat na monitor</button>
   <button id="wishBtn">Pohádka na přání</button>
   <button id="newStory">Nová pohádka</button>
 </header>
@@ -178,6 +179,9 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pan textarea{min-height:240px;resize:vertical}
 .pan .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .pan .pal button{min-height:36px;font-size:14px}
+@media (pointer:coarse){#tvOpen{display:none}}
+#tvBtn.on{background:var(--f);color:#fbf6ea}
+#tvCode{font-size:28px;letter-spacing:.2em;text-align:center;max-width:220px}
 </style>
 <div class="ov" id="detOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="det">
   <div id="dCov"></div>
@@ -245,6 +249,7 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
     <span id="rFav"></span>
     <button id="optBtn" aria-expanded="false">Aa</button>
     <button id="restart">Od začátku</button>
+    <button id="tvBtn">Monitor</button>
     <button class="mic" id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0Zm6 8h2v3h-2Z"/></svg><span>Čtu nahlas</span></button>
     <div class="prog"><i id="progI"></i></div>
   </div>
@@ -296,6 +301,14 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
 .qz .ttxt{font-size:30px;font-weight:800;padding:18px 0;font-family:"Baloo 2",Nunito,sans-serif}
 .stars{color:#e0a020;font-weight:800}
 </style>
+<div class="ov" id="tvOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="tvT" style="width:min(540px,100%)">
+  <h2 id="tvT">Obrázky na monitoru</h2>
+  <p>Na počítači otevři Měsíčka a klikni na „Promítat na monitor“. Na monitoru se objeví kód, napiš ho sem. Obrázky se pak mění podle toho, jak čteš. Mobil i počítač musí být na internetu.</p>
+  <label for="tvCode">Kód z monitoru</label>
+  <input id="tvCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="1234">
+  <p id="tvMsg" aria-live="polite"></p>
+  <div class="acts"><button class="pri" id="tvGo">Připojit</button><button id="tvOff" hidden>Odpojit monitor</button><button id="tvClose">Zavřít</button></div>
+</div></div>
 <div class="ov" id="wishOv" hidden>
   <div class="pan" role="dialog" aria-modal="true" aria-labelledby="wishH">
     <h2 id="wishH" style="font-size:30px">Pohádka na přání</h2>
@@ -346,9 +359,10 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
 <script src="sounds.js"></script>
 <script src="scenes.js"></script>
 <script src="wizard.js"></script>
+<script src="tv.js"></script>
 <script>
 {
-const SC=window.USACEK_SCENES,AU=window.USACEK_AUDIO,SOUNDS=AU.LABELS,STORIES=window.USACEK_STORIES;
+const TV=window.MESICEK_TV,SC=window.USACEK_SCENES,AU=window.USACEK_AUDIO,SOUNDS=AU.LABELS,STORIES=window.USACEK_STORIES;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -449,9 +463,11 @@ function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;AU.stopAllLoo
   $('mood').innerHTML=moodOpts('');$('mood').value='';AU.stopAmbient();
   $('lib').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');window.scrollTo(0,0);
   reset(LS.get('usacek.pos',{})[id]||0,true);AU.init();
+  TV.story({id:cur.id,title:cur.t,n:words.length,p:pos,sc:paras.reduce((o,p)=>{if(p.scene&&p.length)o.push([p[0].i,p.scene]);if(p.after&&p.length)o.push([p[p.length-1].i+1,p.after]);return o},[])});
   st(cur.mood?`Tip: zapni dole podkres „${AU.MOODS[cur.mood]}“. Pak klepni na „Čtu nahlas“ a začni číst.`:'Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.')}
 function reset(p,jump){pos=p||0;played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
-function paint(jump){document.querySelectorAll('#text .w').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('done',i<pos);el.classList.toggle('cur',i===pos)});
+let tvPos=-1;
+function paint(jump){if(pos!==tvPos){tvPos=pos;TV.pos(pos)}document.querySelectorAll('#text .w').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('done',i<pos);el.classList.toggle('cur',i===pos)});
   $('progI').style.width=(words.length?pos/words.length*100:0)+'%';const end=pos>=words.length;$('endc').hidden=!end;
   const c=document.querySelector('#text .w.cur')||(end&&$('endc'));if(c){const r=c.getBoundingClientRect();if(jump||r.top>innerHeight*.62||r.top<110)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   syncLoops();const ps=LS.get('usacek.pos',{});ps[cur.id]=end?0:pos;LS.set('usacek.pos',ps)}
@@ -460,7 +476,7 @@ function syncLoops(){const want=new Set();for(let k=0;k<Math.min(pos,words.lengt
   if(pos>=words.length)want.clear();const act=AU.activeLoops();
   act.forEach(id=>{if(!want.has(id))AU.stopLoop(id,pos>=words.length?4:2.5)});want.forEach(id=>{if(!act.includes(id))AU.startLoop(id)});
   const n=[...want].map(id=>AU.LOOPS[id]);$('loopInfo').textContent=n.length?'Teď zní: '+n.join(', '):'';$('loopInfo').hidden=!n.length}
-function finish(){if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
+function finish(){TV.end();if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
   const n=done.length,lv=n>=10?'Pohádkový mistr':n>=5?'Zlatý čtenář':n>=3?'Stříbrný čtenář':'Bronzový čtenář';
   $('badgeMsg').textContent=`Máte přečteno ${n} z ${all().length} pohádek. Odznak: ${lv}.`;setTimeout(()=>AU.play('zvonek'),1200)}
 // i = index of reached word; skipped trigger words (more than 3 back) are not played late
@@ -484,7 +500,7 @@ document.addEventListener('keydown',e=>{if($('reader').hidden||!$('edOv').hidden
   else if(e.key==='ArrowRight'){e.preventDefault();AU.init();advanceTo(pos)}
   else if(e.key==='ArrowLeft'){e.preventDefault();reset(Math.max(0,pos-1))}});
 $('rFav').onclick=e=>{if(!e.target.closest('[data-fav]'))return;toggleFav(cur.id);$('rFav').innerHTML=heart(cur.id)};
-$('back').onclick=()=>{stopMic();AU.stopAmbient();AU.stopAllLoops(1);$('reader').hidden=true;$('lib').hidden=false;document.body.classList.remove('reading');renderLib()};
+$('back').onclick=()=>{stopMic();TV.lib();AU.stopAmbient();AU.stopAllLoops(1);$('reader').hidden=true;$('lib').hidden=false;document.body.classList.remove('reading');renderLib()};
 $('restart').onclick=()=>reset(0,true);$('again').onclick=()=>reset(0,true);
 $('nextBtn').onclick=()=>{const l=all(),k=l.findIndex(s=>s.id===cur.id);openStory(l[(k+1)%l.length].id)};
 $('mood').onchange=e=>AU.ambient(e.target.value);
@@ -616,6 +632,20 @@ if(inClaude)(async()=>{try{const s=await claude.use('sample');if(s){sampler=s;if
   if(s==='available'){b.hidden=false;b.onclick=async()=>{try{await dk.install.request();b.textContent='Nainstalováno'}catch(e){}}}
   else if(s==='installed'&&dk.install.open){b.hidden=false;b.textContent='Otevřít v aplikaci';b.onclick=()=>dk.install.open()}}catch(e){}})();
 (async()=>{try{if(window.claude&&claude.use)await claude.use('ui')}catch(e){}})();
+
+/* ---------- MONITOR (obrázky na druhé obrazovce) ---------- */
+if(TV.isScreen)TV.screen();
+$('tvOpen').onclick=()=>{location.href=location.pathname+'?platno'};
+function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('tvBtn').textContent=on?'Monitor ✓':'Monitor';
+  $('tvOff').hidden=!(on||s==='lost');$('tvGo').hidden=on;$('tvGo').disabled=s==='wait';if(text!=null)$('tvMsg').textContent=text;
+  if(on&&!$('tvOv').hidden)setTimeout(()=>{$('tvOv').hidden=true},1200);
+  if(s==='lost'&&!$('reader').hidden)st('Spojení s monitorem se přerušilo. Klepni na „Monitor“ a připoj se znovu.')}
+TV.onState(tvUi);
+$('tvBtn').onclick=()=>{if(!$('tvCode').value)$('tvCode').value=TV.lastCode();$('tvMsg').textContent=TV.state==='on'?'Monitor je připojený.':'';tvUi(TV.state);$('tvOv').hidden=false;if(TV.state!=='on')setTimeout(()=>$('tvCode').focus(),50)};
+$('tvClose').onclick=()=>{$('tvOv').hidden=true};
+$('tvGo').onclick=()=>TV.connect($('tvCode').value);
+$('tvCode').onkeydown=e=>{if(e.key==='Enter')TV.connect($('tvCode').value)};
+$('tvOff').onclick=()=>TV.disconnect();
 
 applyPrefs();renderLib();
 }

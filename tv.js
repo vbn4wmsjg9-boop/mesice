@@ -1,0 +1,122 @@
+// Měsíček – promítání obrázků na monitor podle čtení na mobilu.
+// Monitor (počítač) otevře stránku s ?platno a ukáže kód. Mobil se ke kódu připojí
+// a posílá jen to, kterou pohádku čte a u kterého slova je. Obrázky si monitor kreslí sám.
+(()=>{
+const PREFIX='mesicek-tv-';
+const isScreen=/[?&]platno\b/.test(location.search)||/platno/.test(location.hash);
+let libP=null;
+function lib(){return libP||(libP=new Promise((res,rej)=>{if(window.Peer)return res(window.Peer);const s=document.createElement('script');s.src='peerjs.min.js';
+  s.onload=()=>window.Peer?res(window.Peer):rej(new Error('lib'));s.onerror=()=>{libP=null;rej(new Error('lib'))};document.head.appendChild(s)}))}
+const popts=()=>Object.assign({debug:0},window.MESICEK_PEER||{});
+const css=(s)=>{const st=document.createElement('style');st.textContent=s;document.head.appendChild(st)};
+
+/* ================= MONITOR ================= */
+function screen(){
+  css(`body.tvmode>*:not(#tv){display:none!important}
+#tv{position:fixed;inset:0;background:#0b1512;color:#f3ecdc;font:20px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;cursor:default}
+#tv.idle{cursor:none}
+.tvL{position:absolute;inset:0;opacity:0;transition:opacity 2.6s ease}
+.tvL.on{opacity:1}
+.tvL svg{width:100%;height:100%;display:block}
+.tvL.on svg{animation:tvDrift 48s ease-in-out infinite alternate}
+@keyframes tvDrift{from{transform:scale(1)}to{transform:scale(1.06) translate(-1%,-1%)}}
+.tvL .ch{animation:tvBob 4s ease-in-out infinite}
+@keyframes tvBob{50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.tvL.on svg,.tvL .ch{animation:none}}
+.tvDim{position:absolute;inset:0;background:#000;pointer-events:none;transition:opacity 1.5s;opacity:0}
+.tvInfo{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 40%,#1f4d43,#0b1512 70%);transition:opacity 1.2s}
+.tvInfo.hide{opacity:0;pointer-events:none}
+.tvInfo h1{font-family:Fredoka,Nunito,sans-serif;font-size:64px;margin:.2em 0 0;color:#f6dc8c}
+.tvInfo p{margin:.5em auto;max-width:34em;opacity:.9}
+.tvCode{font:700 120px/1.1 Fredoka,Nunito,sans-serif;letter-spacing:.12em;color:#fff;margin:.2em 0}
+.tvMsg{min-height:1.6em;color:#f6dc8c}
+.tvBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#tv button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:12px 22px;background:#f3ecdc;color:#1f4d43;cursor:pointer}
+#tv button.g{background:transparent;color:#f3ecdc;box-shadow:inset 0 0 0 2px #ffffff55}
+.tvTitle{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:600 52px/1.2 Fredoka,Nunito,sans-serif;color:#fff;text-shadow:0 2px 18px #000a;opacity:0;transition:opacity 1.5s;pointer-events:none;padding:0 5%}
+.tvTitle.on{opacity:1}
+.tvBar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffffff14}
+.tvBar i{display:block;height:100%;width:0;background:#f6dc8c88;transition:width 1.2s}
+.tvTools{position:absolute;top:14px;right:14px;display:flex;gap:8px;opacity:0;transition:opacity .4s}
+#tv:not(.idle) .tvTools{opacity:1}
+.tvConn{position:absolute;top:16px;left:18px;font-size:15px;opacity:.55}
+#tv.idle .tvConn{opacity:0}
+.tvInfo:not(.hide)~.tvTools{display:none}`);
+  document.body.classList.add('tvmode');
+  const moon='<svg width="110" height="110" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="tvcr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#tvcr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  const tv=document.createElement('div');tv.id='tv';
+  tv.innerHTML=`<div class="tvL"></div><div class="tvL"></div><div class="tvDim"></div>
+<div class="tvTitle"></div><div class="tvBar"><i></i></div><div class="tvConn"></div>
+<div class="tvInfo"><div>${moon}<h1>Měsíček</h1><p class="tvLead">Připravuji kód…</p><div class="tvCode">&nbsp;</div><p class="tvMsg"></p>
+<div class="tvBtns"><button class="tvFs">Celá obrazovka</button><button class="g tvBack">Zpět do knihovny</button></div></div></div>
+<div class="tvTools"><button class="g tvFs">Celá obrazovka</button><button class="g tvDark">Ztlumit obraz</button></div>`;
+  document.body.appendChild(tv);
+  const q=s=>tv.querySelector(s),L=[...tv.querySelectorAll('.tvL')];
+  const info=q('.tvInfo'),lead=q('.tvLead'),codeEl=q('.tvCode'),msg=q('.tvMsg'),title=q('.tvTitle'),bar=q('.tvBar i'),connEl=q('.tvConn'),dim=q('.tvDim');
+  const SC=window.USACEK_SCENES;
+  let peer=null,conn=null,code='',story=null,curSpec=null,front=0,titleT=0,idleT=0,dimOn=false,wake=null;
+  tv.querySelectorAll('.tvFs').forEach(b=>b.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+  q('.tvBack').onclick=()=>{location.href=location.pathname};
+  q('.tvDark').onclick=()=>{dimOn=!dimOn;dim.style.opacity=dimOn?.45:0;q('.tvDark').textContent=dimOn?'Rozjasnit obraz':'Ztlumit obraz'};
+  const poke=()=>{tv.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>tv.classList.add('idle'),3000);keepAwake()};
+  addEventListener('mousemove',poke);addEventListener('keydown',poke);poke();
+  async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+
+  function showInfo(on,text){info.classList.toggle('hide',!on);if(text!=null)msg.textContent=text}
+  function show(spec){if(!spec||spec===curSpec)return;curSpec=spec;const nx=L[1-front];
+    nx.innerHTML=SC.scene(spec).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ');
+    nx.classList.add('on');L[front].classList.remove('on');front=1-front}
+  function sceneAt(p){if(!story||!story.sc||!story.sc.length)return null;let s=story.sc[0][1];for(const [i,spec] of story.sc){if(i<=p)s=spec;else break}return s}
+  function setPos(p){if(!story)return;show(sceneAt(p));bar.style.width=(story.n?Math.min(1,p/story.n)*100:0)+'%'}
+  function flashTitle(t){title.textContent=t;title.classList.add('on');clearTimeout(titleT);titleT=setTimeout(()=>title.classList.remove('on'),7000)}
+  function onData(m){if(!m||typeof m!=='object')return;
+    if(m.t==='story'){story={id:m.id,n:m.n|0,sc:Array.isArray(m.sc)?m.sc.filter(x=>Array.isArray(x)&&typeof x[1]==='string').sort((a,b)=>a[0]-b[0]):[]};
+      showInfo(false);curSpec=null;setPos(m.p|0);flashTitle(String(m.title||'').slice(0,120))}
+    else if(m.t==='pos'){setPos(m.p|0);if(m.p>0)title.classList.remove('on')}
+    else if(m.t==='end'){bar.style.width='100%';flashTitle('Dobrou noc')}
+    else if(m.t==='lib'){story=null;flashTitle('Vybíráme pohádku…')}}
+  function newCode(){return String(Math.floor(1000+Math.random()*9000))}
+  async function start(){let Peer;try{Peer=await lib()}catch(e){lead.textContent='Nepodařilo se načíst spojení. Je počítač připojený k internetu?';setTimeout(start,5000);return}
+    code=sessionStorage.getItem('mesicek.tvcode')||newCode();
+    peer=new Peer(PREFIX+code,popts());
+    peer.on('open',()=>{sessionStorage.setItem('mesicek.tvcode',code);codeEl.textContent=code;lead.textContent='Na mobilu otevři pohádku, klepni na „Monitor“ a zadej tento kód:';msg.textContent=''});
+    peer.on('connection',c=>{c.on('open',()=>{if(conn&&conn!==c)try{conn.close()}catch(e){}conn=c;connEl.textContent='Mobil připojen';
+        if(!story)showInfo(true,'Mobil je připojený. Otevři na něm pohádku.');keepAwake()});
+      c.on('data',d=>{if(c===conn)onData(d)});
+      c.on('close',()=>{if(c!==conn)return;conn=null;connEl.textContent='';showInfo(true,'Mobil se odpojil. Stačí na něm znovu klepnout na „Monitor“, kód zůstává stejný.')})});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+    peer.on('error',e=>{const t=e&&e.type;
+      if(t==='unavailable-id'){sessionStorage.removeItem('mesicek.tvcode');try{peer.destroy()}catch(x){}start()}
+      else if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){lead.textContent='Čekám na internet…';try{peer.destroy()}catch(x){}setTimeout(start,4000)}
+      else if(t==='browser-incompatible'){lead.textContent='Tento prohlížeč neumí spojení s mobilem. Zkus Edge nebo Chrome.'}})}
+  start();
+}
+
+/* ================= MOBIL (ovladač) ================= */
+const ctl={peer:null,conn:null,code:'',state:'off',last:null,cbs:[],busy:false};
+function emit(s,text){ctl.state=s;ctl.cbs.forEach(f=>{try{f(s,text)}catch(e){}})}
+function send(m){try{if(ctl.conn&&ctl.conn.open)ctl.conn.send(m)}catch(e){}}
+async function connect(code){code=String(code||'').replace(/\D/g,'');if(code.length!==4){emit('off','Kód má 4 číslice, najdeš ho na monitoru.');return}
+  disconnect(true);ctl.code=code;ctl.busy=true;emit('wait','Připojuji…');let Peer;
+  try{Peer=await lib()}catch(e){ctl.busy=false;emit('off','Spojení se nepodařilo načíst. Jsi připojená k internetu?');return}
+  const peer=new Peer(popts());ctl.peer=peer;
+  const fail=setTimeout(()=>{if(ctl.peer===peer&&ctl.state!=='on'){ctl.busy=false;emit('off','Monitor neodpovídá. Je na počítači otevřené promítání s tímto kódem?');try{peer.destroy()}catch(e){}}},15000);
+  peer.on('open',()=>{const c=peer.connect(PREFIX+code,{reliable:true});
+    c.on('open',()=>{clearTimeout(fail);ctl.conn=c;ctl.busy=false;try{localStorage.setItem('mesicek.tvcode',code)}catch(e){}emit('on','Monitor připojen. Obrázky se mění podle čtení.');if(ctl.last)send(ctl.last)});
+    c.on('close',()=>{if(ctl.conn===c){ctl.conn=null;emit('lost','Spojení s monitorem se přerušilo.')}})});
+  peer.on('error',e=>{const t=e&&e.type;if(ctl.peer!==peer)return;clearTimeout(fail);ctl.busy=false;
+    emit('off',t==='peer-unavailable'?'Kód nesedí, nebo monitor není zapnutý. Zkontroluj číslo na monitoru.':t==='browser-incompatible'?'Tento prohlížeč spojení neumí.':'Spojení s monitorem se nepovedlo. Zkus to znovu.')})}
+function disconnect(quiet){try{ctl.conn&&ctl.conn.close()}catch(e){}try{ctl.peer&&ctl.peer.destroy()}catch(e){}ctl.conn=null;ctl.peer=null;if(!quiet)emit('off','Monitor odpojen.')}
+// iPhone přeruší spojení, když se zamkne nebo přepne aplikace: po návratu se připojí znovu
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctl.state==='lost'&&ctl.code&&!ctl.busy)connect(ctl.code)});
+
+window.MESICEK_TV={isScreen,
+  story(o){ctl.last={t:'story',id:o.id,title:o.title,n:o.n,sc:o.sc,p:o.p};send(ctl.last)},
+  pos(p){if(ctl.last)ctl.last.p=p;send({t:'pos',p})},
+  end(){send({t:'end'})},
+  lib(){ctl.last=null;send({t:'lib'})},
+  connect,disconnect:()=>{ctl.code='';disconnect()},
+  get state(){return ctl.state},lastCode:()=>{try{return localStorage.getItem('mesicek.tvcode')||''}catch(e){return''}},
+  onState(f){ctl.cbs.push(f)},screen};
+})();

@@ -31,3 +31,9 @@ Rozpoznávání řeči dělá prohlížeč. Pokud nefunguje, stačí klepat na t
 Zvuky zvířat a přírody jsou nahrávky z Wikimedia Commons pod licencemi CC BY, CC BY-SA a volné dílo. Pro aplikaci byly zkrácené a upravené, upravené nahrávky se šíří pod stejnou licencí jako originál. Úplný seznam autorů s odkazy je v aplikaci na konci hlavní stránky v části „Autoři zvuků“.
 
 Pohádky jsou převyprávěné lidové náměty a vlastní příběhy.
+
+## Obrázky na monitoru
+
+Na počítači otevři Měsíčka a klikni na **Promítat na monitor** (nebo přidej na konec adresy `?platno`). Monitor ukáže čtyřmístný kód. Na mobilu otevři pohádku, klepni na **Monitor** a kód zadej. Monitor pak podle čtení přepíná velké obrázky scén.
+
+Spojení zajišťuje knihovna [PeerJS](https://peerjs.com) (licence MIT, soubor `peerjs.min.js`) přes její veřejný spojovací server. Mezi mobilem a monitorem se posílá jen název pohádky, seznam scén a číslo slova, u kterého se čte. Žádný zvuk z mikrofonu ani text pohádky.
