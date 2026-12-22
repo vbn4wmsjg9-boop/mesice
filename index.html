@@ -78,6 +78,9 @@ header .hmode button[aria-pressed="true"]{background:#fbf6ea;color:var(--f);opac
 .hero svg{width:100%;height:auto;border-radius:24px}
 @media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{order:-1;max-height:200px}}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 18px}
+.agef{display:inline-flex;gap:6px;align-items:center;margin-inline-start:8px}.agef button,.dage button{min-height:38px;padding:0 14px}
+.agef button[aria-pressed="true"],.dage button[aria-pressed="true"]{background:var(--f);color:#fff;box-shadow:none}
+.dage{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .tools button,.tools select{min-height:40px;padding:0 14px;font-size:15px}
 .tools .sp{flex:1 1 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
@@ -121,6 +124,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
   <div class="tools">
     <label class="note" for="sort">Řadit</label>
     <select id="sort"><option value="">Doporučené</option><option value="fav">Oblíbené nahoře</option><option value="short">Nejkratší</option><option value="long">Nejdelší</option><option value="az">Podle abecedy</option></select>
+    <span class="agef" role="group" aria-label="Věk dětí"><span class="note">Věk</span><button data-agef="34" aria-pressed="false">3–4</button><button data-agef="56" aria-pressed="false">5–6</button><button data-agef="7" aria-pressed="false">7+</button></span>
   </div>
   <div class="grid" id="books"></div>
   <h2 class="sec">Zvuková paleta</h2>
@@ -226,6 +230,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
     <h2 id="dT"></h2>
     <div class="meta" id="dMeta"></div>
     <p id="dD"></p>
+    <div class="dage" role="group" aria-label="Věková kategorie"><b>Pro věk:</b><button data-dage="34">3–4</button><button data-dage="56">5–6</button><button data-dage="7">7+</button></div>
     <div class="dq"><b>O čem si pak povídat</b>
     <ul id="dQ"></ul></div>
     <div class="acts"><button class="pri" id="dRead">Číst pohádku</button><button id="dFav"></button><button id="dEdit" hidden>Upravit</button><button id="dDel" hidden>Smazat</button><button id="dClose">Zavřít</button></div>
@@ -406,7 +411,11 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let mine=LS.get('usacek.mine',[]).map(s=>({cat:'Moje pohádky',age:'3+',mood:'',q:[],...s}));
-let done=LS.get('usacek.done',[]),prefs=LS.get('usacek.prefs',{fs:innerWidth<600?22:25,dys:false,caps:false,night:false,pics:true,pace:'normal'});
+// age groups: built-in stories have a default, any story can be moved by the user
+const AGES={'34':'3–4 roky','56':'5–6 let','7':'7+ let'},AGE_DEF={repa:'34',kohoutek:'34',pepicek:'34',vanoce:'34',budulinek:'56',hrnecek:'56',chaloupka:'7',mesicky:'7'};
+let ageov=LS.get('usacek.ageov',{}),ageF=LS.get('usacek.agef','');
+const ageOf=s=>AGES[ageov[s.id]]?ageov[s.id]:AGE_DEF[s.id]||(/^[2-4]/.test(s.age||'')?'34':/^[56]/.test(s.age||'')?'56':/^[7-9]/.test(s.age||'')?'7':'34');
+let done=LS.get('usacek.done',[]),reads=LS.get('usacek.reads',done.length),prefs=LS.get('usacek.prefs',{fs:innerWidth<600?22:25,dys:false,caps:false,night:false,pics:true,pace:'normal'});
 const all=()=>STORIES.concat(mine);
 const minutes=s=>Math.max(2,Math.round(s.x.replace(/\{[@+-]?[\w,:]+\}/g,'').split(/\s+/).length/95));
 const nsnd=s=>(s.x.match(/\{\+?\w+\}/g)||[]).length;
@@ -423,19 +432,21 @@ const cover=s=>{const m=!COVERS[s.id]&&s.x.match(/\{@([\w,:]+)\}/);if(m)return `
 const coverOld=s=>`<svg class="cov" viewBox="0 0 320 200" data-open="${esc(s.id)}" role="img" aria-label="${esc(s.t)}">${COVERS[s.id]||`<rect width="320" height="200" fill="#2c6a5c"/><path d="M90 50h70v110H90zM160 50h70v110h-70z" fill="#fbf6ea"/><path d="M160 50v110" stroke="#1d2a27" stroke-width="3"/><g stroke="#c9b99a" stroke-width="4"><path d="M102 75h44M102 92h44M102 109h44M174 75h44M174 92h44M174 109h44"/></g>`}</svg>`;
 
 /* ---------- LIBRARY ---------- */
-function renderStats(){$('stats').textContent=`Přečteno: ${done.length} ${done.length==1?'pohádka':done.length>=2&&done.length<=4?'pohádky':'pohádek'} · Hvězdičky: ${quizDone.length}`}
+function renderStats(){$('stats').textContent=`Přečteno: ${reads} ${reads==1?'pohádka':reads>=2&&reads<=4?'pohádky':'pohádek'}`}
 let favs=LS.get('usacek.fav',[]),quizDone=LS.get('usacek.quiz',[]);
 const isFav=id=>favs.includes(id);
 function toggleFav(id){favs=isFav(id)?favs.filter(f=>f!==id):[...favs,id];LS.set('usacek.fav',favs);SYNC.meta()}
 const heart=id=>`<button class="fav${isFav(id)?' is':''}" data-fav="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="${isFav(id)?'Odebrat z oblíbených':'Přidat do oblíbených'}" title="${isFav(id)?'Odebrat z oblíbených':'Přidat do oblíbených'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3.1 1.6-1.9 3.3-3.1 5.4-3.1 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button>`;
 function renderLib(){renderStats();
-  let list=all();
+  let list=all();if(AGES[ageF])list=list.filter(s=>ageOf(s)===ageF);
+  document.querySelectorAll('[data-agef]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.agef===ageF));
   const so=$('sort').value;if(so==='fav')list.sort((a,b)=>isFav(b.id)-isFav(a.id));if(so==='short')list.sort((a,b)=>minutes(a)-minutes(b));if(so==='long')list.sort((a,b)=>minutes(b)-minutes(a));if(so==='az')list.sort((a,b)=>a.t.localeCompare(b.t,'cs'));
-  $('books').innerHTML=list.length?list.map(s=>`<article class="book">${cover(s)}${heart(s.id)}${done.includes(s.id)||quizDone.includes(s.id)?`<span class="done">${done.includes(s.id)?'Přečteno':''}${quizDone.includes(s.id)?' <span class="stars">★</span>':''}</span>`:''}<div class="bd"><h3>${esc(s.t)}</h3><div class="meta"><span class="badge">${minutes(s)} min čtení</span><span class="badge">${nsnd(s)} zvuků</span></div><p>${esc(s.d||'')}</p><div class="row"><button class="pri" data-read="${esc(s.id)}">Číst</button><button data-open="${esc(s.id)}">Podrobnosti</button></div></div></article>`).join(''):'<p class="empty">Tady zatím nic není. Zkus jiný filtr.</p>'}
+  $('books').innerHTML=list.length?list.map(s=>`<article class="book">${cover(s)}${heart(s.id)}${done.includes(s.id)||quizDone.includes(s.id)?`<span class="done">${done.includes(s.id)?'Přečteno':''}${quizDone.includes(s.id)?' <span class="stars">★</span>':''}</span>`:''}<div class="bd"><h3>${esc(s.t)}</h3><div class="meta"><span class="badge">${AGES[ageOf(s)]}</span><span class="badge">${minutes(s)} min čtení</span><span class="badge">${nsnd(s)} zvuků</span></div><p>${esc(s.d||'')}</p><div class="row"><button class="pri" data-read="${esc(s.id)}">Číst</button><button data-open="${esc(s.id)}">Podrobnosti</button></div></div></article>`).join(''):(AGES[ageF]?`<p class="empty">Pro věk ${AGES[ageF]} tu zatím nic není. Klepni znovu na ${ageF==='7'?'7+':ageF[0]+'–'+ageF[1]} a uvidíš všechny pohádky.</p>`:'<p class="empty">Tady zatím nic není.</p>')}
 $('lib').onclick=e=>{const t=e.target.closest('[data-fav],[data-open],[data-read]');if(!t)return;
   if(t.dataset.fav){toggleFav(t.dataset.fav);renderLib()}
   else if(t.dataset.read)openStory(t.dataset.read);else openDetail(t.dataset.open)};
 $('sort').onchange=renderLib;
+document.querySelectorAll('[data-agef]').forEach(b=>b.onclick=()=>{ageF=ageF===b.dataset.agef?'':b.dataset.agef;LS.set('usacek.agef',ageF);renderLib()});
 
 const palette=(el,fn)=>{el.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<button data-s="${k}">${v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button[data-s]');if(b)fn(b.dataset.s,b)}};
 palette($('palLib'),(s,b)=>{AU.play(s);b.classList.add('play');setTimeout(()=>b.classList.remove('play'),700)});
@@ -444,10 +455,13 @@ $('palLoop').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return
 
 /* ---------- DETAIL ---------- */
 let detId=null;
+function dAgePaint(s){const a=ageOf(s);document.querySelectorAll('[data-dage]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dage===a))}
+document.querySelectorAll('[data-dage]').forEach(b=>b.onclick=()=>{const s=all().find(x=>x.id===detId);if(!s)return;ageov[s.id]=b.dataset.dage;LS.set('usacek.ageov',ageov);SYNC.meta();dAgePaint(s);
+  $('dMeta').innerHTML=`<span class="badge">${AGES[ageOf(s)]}</span> <span class="badge">${minutes(s)} min čtení</span> <span class="badge">${nsnd(s)} zvuků</span>`;renderLib()});
 function openDetail(id){const s=all().find(x=>x.id===id);if(!s)return;detId=id;
   $('dCov').innerHTML=cover(s);$('dT').textContent=s.t;
-  $('dMeta').innerHTML=`<span class="badge">${minutes(s)} min čtení</span> <span class="badge">${nsnd(s)} zvuků</span>`;dFavPaint();
-  $('dD').textContent=s.d||'';$('dQ').innerHTML=(s.q||[]).map(q=>`<li>${esc(q)}</li>`).join('')||'<li>Co se ti v pohádce nejvíc líbilo?</li>';
+  $('dMeta').innerHTML=`<span class="badge">${AGES[ageOf(s)]}</span> <span class="badge">${minutes(s)} min čtení</span> <span class="badge">${nsnd(s)} zvuků</span>`;dFavPaint();
+  $('dD').textContent=s.d||'';dAgePaint(s);$('dQ').innerHTML=(s.q||[]).map(q=>`<li>${esc(q)}</li>`).join('')||'<li>Co se ti v pohádce nejvíc líbilo?</li>';
   const own=mine.some(m=>m.id===id);$('dEdit').hidden=$('dDel').hidden=!own;$('dDel').textContent='Smazat';delete $('dDel').dataset.sure;
   $('detOv').hidden=false;$('dRead').focus()}
 function dFavPaint(){const f=isFav(detId);$('dFav').textContent=f?'V oblíbených':'Přidat do oblíbených';$('dFav').classList.toggle('on',f);$('dFav').setAttribute('aria-pressed',f)}
@@ -484,6 +498,7 @@ $('edSave').onclick=()=>{const t=$('edT').value.trim()||'Bez názvu',x=$('edX').
 
 /* ---------- READER ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+let fromStart=false,skipped=0;
 let cur=null,words=[],pos=0,played=new Set(),consumed=0,dict=null,listening=false,miss=0,lastHeard='';
 function parse(x){const paras=[];let pend=null;words=[];
   let pl=[];
@@ -504,22 +519,24 @@ function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;AU.stopAllLoo
   reset(LS.get('usacek.pos',{})[id]||0,true);AU.init();
   TV.story({id:cur.id,title:cur.t,n:words.length,p:pos,sc:paras.reduce((o,p)=>{if(p.scene&&p.length)o.push([p[0].i,p.scene]);if(p.after&&p.length)o.push([p[p.length-1].i+1,p.after]);return o},[])});
   st(cur.mood?`Tip: zapni dole podkres „${AU.MOODS[cur.mood]}“. Pak klepni na „Čtu nahlas“ a začni číst.`:'Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.')}
-function reset(p,jump){pos=p||0;played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
+function reset(p,jump){pos=p||0;fromStart=pos===0;skipped=0;if(pos>0&&cur){const pr=LS.get('usacek.prog',{});if(typeof pr[cur.id]==='number'){fromStart=true;skipped=pr[cur.id]}}played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
 let tvPos=-1;
 function paint(jump){if(pos!==tvPos){tvPos=pos;TV.pos(pos)}document.querySelectorAll('#text .w').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('done',i<pos);el.classList.toggle('cur',i===pos)});
   $('progI').style.width=(words.length?pos/words.length*100:0)+'%';const end=pos>=words.length;$('endc').hidden=!end;
   const c=document.querySelector('#text .w.cur')||(end&&$('endc'));if(c){const r=c.getBoundingClientRect();if(jump||r.top>innerHeight*.62||r.top<110)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
-  syncLoops();const ps=LS.get('usacek.pos',{});ps[cur.id]=end?0:pos;LS.set('usacek.pos',ps)}
+  syncLoops();const ps=LS.get('usacek.pos',{});ps[cur.id]=end?0:pos;LS.set('usacek.pos',ps);const pr=LS.get('usacek.prog',{});if(end||!fromStart)delete pr[cur.id];else pr[cur.id]=skipped;LS.set('usacek.prog',pr)}
 // which long sounds should be playing now = started before pos and not yet stopped
 function syncLoops(){const want=new Set();for(let k=0;k<Math.min(pos,words.length);k++)(words[k].l||[]).forEach(v=>v[0]=='+'?want.add(v.slice(1)):want.delete(v.slice(1)));
   if(pos>=words.length)want.clear();const act=AU.activeLoops();
   act.forEach(id=>{if(!want.has(id))AU.stopLoop(id,pos>=words.length?4:2.5)});want.forEach(id=>{if(!act.includes(id))AU.startLoop(id)});
   const n=[...want].map(id=>AU.LOOPS[id]);$('loopInfo').textContent=n.length?'Teď zní: '+n.join(', '):'';$('loopInfo').hidden=!n.length}
-function finish(){TV.end();if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
+function finish(){TV.end();
+  // counts only a reading from the first word to the last, without jumping over big parts
+  if(fromStart&&skipped<words.length*.2){reads++;LS.set('usacek.reads',reads);SYNC.meta()}fromStart=false;if(!done.includes(cur.id)){done.push(cur.id);LS.set('usacek.done',done);SYNC.meta()}renderStats();$('quizBtn').hidden=!(cur.quiz&&cur.quiz.length);$('quizBtn').textContent=quizDone.includes(cur.id)?'Kvíz znovu ★':'Kvíz: 3 otázky';
   const n=done.length,lv=n>=10?'Pohádkový mistr':n>=5?'Zlatý čtenář':n>=3?'Stříbrný čtenář':'Bronzový čtenář';
   $('badgeMsg').textContent=`Máte přečteno ${n} z ${all().length} pohádek. Odznak: ${lv}.`;setTimeout(()=>AU.playSoft('zvonek'),1500);if($('mood').value){AU.stopAmbient(15);$('mood').value=''}}
 // i = index of reached word; skipped trigger words (more than 3 back) are not played late
-function advanceTo(i){i=Math.min(i,words.length-1);if(i<pos)return;
+function advanceTo(i){i=Math.min(i,words.length-1);if(i<pos)return;if(i-pos>8)skipped+=i-pos;
   for(let k=pos;k<=i;k++){const w=words[k];if(w.s&&!played.has(k)&&i-k<=3)playW(w);played.add(k)}
   pos=i+1;paint();if(pos>=words.length)finish()}
 function similar(a,b){if(!a||!b)return false;if(a===b)return true;const L=Math.min(a.length,b.length);if(L>=4&&a.slice(0,4)===b.slice(0,4))return true;
@@ -639,12 +656,14 @@ $('qzClose').onclick=()=>$('qzOv').hidden=true;
 $('qzOv').onclick=e=>{if(e.target.id==='qzOv')$('qzOv').hidden=true};
 
 /* ---------- BACKUP + SYNC ---------- */
-const backup=()=>JSON.stringify({usacek:1,mine,favs,done,quizDone});
+const backup=()=>JSON.stringify({usacek:1,mine,favs,done,quizDone,reads,ageov});
 function mergeIn(d){if(!d||typeof d!=='object')return 0;let n=0;
   (Array.isArray(d.mine)?d.mine:[]).forEach(r=>{if(!r||typeof r.x!=='string'||typeof r.id!=='string')return;const st={id:String(r.id).slice(0,40),t:String(r.t||'Bez názvu').slice(0,120),x:r.x.slice(0,60000),d:String(r.d||'').slice(0,240),q:(Array.isArray(r.q)?r.q:[]).map(String).slice(0,6),mood:AU.MOODS[r.mood]?r.mood:'',cat:'Moje pohádky',quiz:Array.isArray(r.quiz)?r.quiz:undefined,u:+r.u||0};
     const ex=mine.find(m=>m.id===st.id);if(!ex){mine.push(st);n++}else if((st.u||0)>(ex.u||0)){Object.assign(ex,st);n++}});
   const un=(a,b)=>[...new Set([...a,...(Array.isArray(b)?b.filter(v=>typeof v==='string'):[])])];
   favs=un(favs,d.favs);done=un(done,d.done);quizDone=un(quizDone,d.quizDone);
+  if(typeof d.reads==='number'&&d.reads>reads){reads=Math.floor(d.reads);LS.set('usacek.reads',reads)}
+  if(d.ageov&&typeof d.ageov==='object'){for(const [k,v] of Object.entries(d.ageov))if(AGES[v]&&typeof k==='string')ageov[k]=v;LS.set('usacek.ageov',ageov)}
   LS.set('usacek.mine',mine);LS.set('usacek.fav',favs);LS.set('usacek.done',done);LS.set('usacek.quiz',quizDone);renderLib();return n}
 $('expBtn').onclick=async()=>{const txt=backup();
   if(!inClaude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='mesicek-zaloha.json';document.body.appendChild(a);a.click();a.remove();$('syncMsg').textContent='Záloha je stažená jako soubor mesicek-zaloha.json. Na druhém zařízení ji otevři přes „Obnovit ze souboru“.';return}catch(e){}}
@@ -656,12 +675,12 @@ $('pasteBtn').onclick=()=>{const box=$('pasteBox');if(box.hidden||!box.value.tri
 // in Claude: stories, favourites and stars follow the signed-in person across devices
 const SYNC={col:null,ready:false,put(st){if(!this.col)return;try{const o={...st};delete o.syncedAt;this.col.doc(st.id).set(JSON.parse(JSON.stringify(o))).catch(()=>{})}catch(e){}},
   del(id){if(this.col)try{this.col.doc(id).delete().catch(()=>{})}catch(e){}},
-  meta(){if(!this.col||!this.ready)return;clearTimeout(this.t);this.t=setTimeout(()=>{try{this.col.doc('_meta').set({favs,done,quizDone,u:Date.now()}).catch(()=>{})}catch(e){}},600)},
+  meta(){if(!this.col||!this.ready)return;clearTimeout(this.t);this.t=setTimeout(()=>{try{this.col.doc('_meta').set({favs,done,quizDone,reads,ageov,u:Date.now()}).catch(()=>{})}catch(e){}},600)},
   all(){if(!this.col||!this.ready)return;mine.forEach(st=>this.put(st));this.meta()}};
 if(inClaude)(async()=>{try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   SYNC.col=db.collection('data/users/'+id);
   SYNC.col.onSnapshot(snap=>{const remote={};let meta=null;snap.docs.forEach(d=>{if(d.id==='_meta')meta=d.data();else remote[d.id]=d.data()});
-    const before=JSON.stringify(mine);mergeIn({mine:Object.values(remote),favs:meta&&meta.favs,done:meta&&meta.done,quizDone:meta&&meta.quizDone});
+    const before=JSON.stringify(mine);mergeIn({mine:Object.values(remote),favs:meta&&meta.favs,done:meta&&meta.done,quizDone:meta&&meta.quizDone,reads:meta&&meta.reads,ageov:meta&&meta.ageov});
     if(!snap.metadata||!snap.metadata.fromCache){if(!SYNC.ready){SYNC.ready=true;mine.filter(m=>!remote[m.id]).forEach(m=>SYNC.put(m));if(!meta||JSON.stringify([meta.favs,meta.done,meta.quizDone])!==JSON.stringify([favs,done,quizDone]))SYNC.meta()}}
     $('syncState').textContent='Vlastní pohádky, oblíbené a hvězdičky se ukládají do tvého účtu Claude a uvidíš je na všech zařízeních, kde jsi přihlášen(a). Do samostatné verze je přeneseš zálohou.'},()=>{})}catch(e){}})();
 if(inClaude)(async()=>{try{const s=await claude.use('sample');if(s){sampler=s;if(!$('wishOv').hidden)openWish()}}catch(e){}})();
