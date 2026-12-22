@@ -54,12 +54,14 @@ function screen(){
 @keyframes tvTw{50%{opacity:.25}}
 .tvSky .mn{animation:tvMoon 9s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes tvMoon{50%{transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.tvSky .st,.tvSky .mn{animation:none}}`);
+@media (prefers-reduced-motion:reduce){.tvSky .st,.tvSky .mn{animation:none}}
+.tvSnd{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#f3ecdc;color:#1f4d43;border-radius:999px;padding:12px 24px;font-weight:700;box-shadow:0 4px 24px #0008;z-index:3}
+.tvSnd[hidden]{display:none}`);
   document.body.classList.add('tvmode');
   const moon='<svg width="110" height="110" viewBox="0 0 46 46" aria-hidden="true"><defs><mask id="tvcr"><rect width="46" height="46" fill="#fff"/><circle cx="29" cy="18" r="14" fill="#000"/></mask></defs><circle cx="21" cy="25" r="17" fill="#f6dc8c" mask="url(#tvcr)"/><path d="M8.5 24.5q3 3 6 0" stroke="#1f4d43" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
   const tv=document.createElement('div');tv.id='tv';
   tv.innerHTML=`<div class="tvL"></div><div class="tvL"></div><div class="tvSky"></div><div class="tvDim"></div>
-<div class="tvTitle"></div><div class="tvBar"><i></i></div><div class="tvConn"></div>
+<div class="tvTitle"></div><div class="tvSnd" hidden>Klikni myší kamkoli, aby zvuky hrály z počítače</div><div class="tvBar"><i></i></div><div class="tvConn"></div>
 <div class="tvInfo"><div>${moon}<h1>Měsíček</h1><p class="tvLead">Připravuji kód…</p><div class="tvPair"><div class="tvQr"></div><div><div class="tvCode">&nbsp;</div><div class="tvOr tvHow"></div></div></div><p class="tvMsg"></p>
 <div class="tvBtns"><button class="tvFs">Celá obrazovka</button><button class="g tvBack">Zpět do knihovny</button></div></div></div>
 <div class="tvTools"><button class="g tvFs">Celá obrazovka</button><button class="g tvDark">Ztlumit obraz</button></div>`;
@@ -93,7 +95,21 @@ function screen(){
   function night(){if(nightOn)return;nightOn=true;sky.innerHTML=skySvg();sky.classList.add('tvOn');L.forEach(l=>l.classList.remove('tvOn'));curSpec=null;
     setTimeout(()=>{if(!nightOn)return;dim.style.transition='opacity 90s linear';dim.style.opacity=.85},9000)}
   function dawn(){if(!nightOn)return;nightOn=false;sky.classList.remove('tvOn');dim.style.transition='opacity 1.5s';dim.style.opacity=dimOn?.45:0}
-  function onData(m){if(!m||typeof m!=='object')return;
+  // sounds sent from the phone play here, on the computer's speakers
+  const AU=window.USACEK_AUDIO,sndHint=q('.tvSnd');let audioWanted=false;
+  const audioState=()=>{try{const ac=AU.init();return ac?ac.state:'running'}catch(e){return'running'}};
+  function unlock(){try{const ac=AU.init();if(ac&&ac.resume)ac.resume().then(()=>{if(audioState()==='running')sndHint.hidden=true},()=>{})}catch(e){}if(audioState()==='running')sndHint.hidden=true}
+  addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+  const AUF=['play','playSoft','startLoop','stopLoop','stopAllLoops','ambient','stopAmbient','lullaby','stopLullaby','setVolume'];
+  function silence(){try{AU.stopAllLoops(1.5);AU.stopAmbient(2);AU.stopLullaby()}catch(e){}}
+  function onAu(m){const f=String(m.f||''),a=(Array.isArray(m.a)?m.a:[]).slice(0,2).map(v=>typeof v==='string'?v.slice(0,30):typeof v==='number'&&isFinite(v)?v:v&&typeof v==='object'?v:undefined);
+    if(f==='silence'){audioWanted=false;sndHint.hidden=true;silence();return}
+    audioWanted=true;if(audioState()!=='running')sndHint.hidden=false;
+    try{if(f==='sync'){const o=a[0]||{};silence();if(typeof o.vol==='number')AU.setVolume(o.vol);
+        (Array.isArray(o.loops)?o.loops:[]).slice(0,6).forEach(id=>{if(typeof id==='string')AU.startLoop(id)});
+        if(typeof o.amb==='string'&&o.amb)AU.ambient(o.amb);if(o.lull)AU.lullaby(10)}
+      else if(AUF.includes(f))AU[f](...a)}catch(e){}}
+  function onData(m){if(!m||typeof m!=='object')return;if(m.t==='au'){onAu(m);return}
     if(m.t==="story"){dawn();story={id:m.id,n:m.n|0,sc:Array.isArray(m.sc)?m.sc.filter(x=>Array.isArray(x)&&typeof x[1]==='string').sort((a,b)=>a[0]-b[0]):[]};
       showInfo(false);curSpec=null;setPos(m.p|0);flashTitle(String(m.title||'').slice(0,120))}
     else if(m.t==='pos'){if(nightOn&&story&&(m.p|0)<story.n)dawn();setPos(m.p|0);if(m.p>0&&!nightOn)title.classList.remove('tvOn')}
@@ -112,7 +128,7 @@ function screen(){
     peer.on('connection',c=>{c.on('open',()=>{if(conn&&conn!==c)try{conn.close()}catch(e){}conn=c;connEl.textContent='Mobil připojen';
         if(!story)showInfo(true,'Mobil je připojený. Otevři na něm pohádku.');keepAwake()});
       c.on('data',d=>{if(c===conn)onData(d)});
-      c.on('close',()=>{if(c!==conn)return;conn=null;connEl.textContent='';showInfo(true,'Mobil se odpojil. Stačí na něm znovu klepnout na „Monitor“, kód zůstává stejný.')})});
+      c.on('close',()=>{if(c!==conn)return;conn=null;connEl.textContent='';silence();sndHint.hidden=true;showInfo(true,'Mobil se odpojil. Stačí na něm znovu klepnout na „Monitor“, kód zůstává stejný.')})});
     peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
     peer.on('error',e=>{const t=e&&e.type;
       if(t==='unavailable-id'){sessionStorage.removeItem('mesicek.tvcode');try{peer.destroy()}catch(x){}start()}
@@ -123,7 +139,16 @@ function screen(){
 
 /* ================= MOBIL (ovladač) ================= */
 const ctl={peer:null,conn:null,code:'',state:'off',last:null,cbs:[],busy:false};
-function emit(s,text){ctl.state=s;ctl.cbs.forEach(f=>{try{f(s,text)}catch(e){}})}
+function emit(s,text){const was=ctl.state;ctl.state=s;if(ctl.audio&&(was==='on')!==(s==='on'))ctl.audio.apply();ctl.cbs.forEach(f=>{try{f(s,text)}catch(e){}})}
+// sounds on the computer: while the monitor is connected the phone stays silent and tells the computer what to play
+let route=(()=>{try{return localStorage.getItem('mesicek.tvsound')!=='0'}catch(e){return true}})();
+const routed=()=>route&&ctl.state==='on'&&ctl.conn&&ctl.conn.open;
+function attachAudio(AU){if(ctl.audio)return;let vol=.8,amb=null;const orig={};
+  ['play','playSoft','startLoop','stopLoop','stopAllLoops','ambient','stopAmbient','lullaby','stopLullaby'].forEach(f=>{orig[f]=AU[f];
+    AU[f]=(...a)=>{if(f==='ambient')amb=a[0]||null;if(f==='stopAmbient')amb=null;if(routed())send({t:'au',f,a});return orig[f].apply(AU,a)}});
+  orig.setVolume=AU.setVolume;AU.setVolume=v=>{vol=v;if(routed())send({t:'au',f:'setVolume',a:[v]});orig.setVolume(routed()?0:v)};
+  ctl.audio={apply(){if(routed()){orig.setVolume(0);send({t:'au',f:'sync',a:[{vol,loops:AU.activeLoops(),amb,lull:AU.lullOn}]})}else orig.setVolume(vol)},
+    off(){send({t:'au',f:'silence'});orig.setVolume(vol)}}}
 function send(m){try{if(ctl.conn&&ctl.conn.open)ctl.conn.send(m)}catch(e){}}
 async function connect(code){code=String(code||'').replace(/\D/g,'');if(code.length!==4){emit('off','Kód má 4 číslice, najdeš ho na monitoru.');return}
   disconnect(true);ctl.code=code;ctl.busy=true;emit('wait','Připojuji…');let Peer;
@@ -144,7 +169,8 @@ window.MESICEK_TV={isScreen,
   pos(p){if(ctl.last)ctl.last.p=p;send({t:'pos',p})},
   end(){send({t:'end'})},
   lib(){ctl.last=null;send({t:'lib'})},
-  connect,disconnect:()=>{ctl.code='';disconnect()},
+  connect,disconnect:()=>{ctl.code='';disconnect()},attachAudio,
+  get route(){return route},setRoute(b){route=!!b;try{localStorage.setItem('mesicek.tvsound',route?'1':'0')}catch(e){}if(ctl.audio){if(route)ctl.audio.apply();else ctl.audio.off()}},
   get state(){return ctl.state},lastCode:()=>{try{return localStorage.getItem('mesicek.tvcode')||''}catch(e){return''}},
   onState(f){ctl.cbs.push(f)},screen};
 })();

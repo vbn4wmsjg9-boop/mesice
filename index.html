@@ -189,6 +189,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 @media (pointer:coarse){#tvOpen{display:none}}
 #tvBtn.on{background:var(--f);color:#fbf6ea}
 .tvnote{max-width:1200px;margin:0 auto 12px;padding:12px 18px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--f);font-weight:700}
+.pan .tvchk{display:flex;gap:10px;align-items:center;font-weight:600}.pan .tvchk input{width:auto;transform:scale(1.4)}
 #tvCode{font-size:28px;letter-spacing:.2em;text-align:center;max-width:220px}
 </style>
 <div class="ov" id="detOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="det">
@@ -314,6 +315,7 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
   <p>Na počítači otevři Měsíčka a klikni na „Promítat na monitor“. Na monitoru se objeví kód, napiš ho sem. Obrázky se pak mění podle toho, jak čteš. Mobil i počítač musí být na internetu.</p>
   <label for="tvCode">Kód z monitoru</label>
   <input id="tvCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="1234">
+  <label class="tvchk"><input type="checkbox" id="tvSnd"> Zvuky hraje počítač (má hlasitější reproduktory)</label>
   <p id="tvMsg" aria-live="polite"></p>
   <div class="acts"><button class="pri" id="tvGo">Připojit</button><button id="tvOff" hidden>Odpojit monitor</button><button id="tvClose">Zavřít</button></div>
 </div></div>
@@ -651,7 +653,7 @@ function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('
   const nt=on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo.':tvAuto&&text?text:'';
   $('tvNote').textContent=nt;$('tvNote').hidden=!nt}
 let tvAuto=false;
-TV.onState(tvUi);
+TV.onState(tvUi);TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
 $('tvBtn').onclick=()=>{if(!$('tvCode').value)$('tvCode').value=TV.lastCode();$('tvMsg').textContent=TV.state==='on'?'Monitor je připojený.':'';tvUi(TV.state);$('tvOv').hidden=false;if(TV.state!=='on')setTimeout(()=>$('tvCode').focus(),50)};
 $('tvClose').onclick=()=>{$('tvOv').hidden=true};
 $('tvGo').onclick=()=>TV.connect($('tvCode').value);
