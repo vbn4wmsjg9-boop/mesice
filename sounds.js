@@ -23,7 +23,8 @@ function init(){
     pink=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const p=pink.getChannelData(0);let b0=0,b1=0,b2=0;for(let i=0;i<p.length;i++){const w=Math.random()*2-1;b0=.997*b0+w*.029;b1=.985*b1+w*.032;b2=.95*b2+w*.048;p[i]=(b0+b1+b2+w*.02)*1.6}
     decodeAll();
   }
-  if(ac.state==='suspended')ac.resume();return ac}
+  // iPhone switches audio to 'interrupted' when the microphone starts: resume from any non-running state
+  if(ac.state!=='running'){try{ac.resume()}catch(e){}}return ac}
 // bus: panned voice with reverb send
 function bus(pan,rev){const g=ac.createGain();const p=ac.createStereoPanner?ac.createStereoPanner():null;if(p){p.pan.value=pan||0;g.connect(p);p.connect(dry);}else g.connect(dry);
   const s=ac.createGain();s.gain.value=rev==null?.35:rev;g.connect(s);s.connect(dry.rev);return g}

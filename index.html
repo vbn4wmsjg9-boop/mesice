@@ -502,22 +502,25 @@ document.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{prefs.pace=b.
 /* ---------- MIC: Claude dictation inside Claude, browser speech recognition everywhere else ---------- */
 // browser speech recognition wrapped in the same shape as Claude's dictation (start/stop/onPartial/onFinal/onState)
 function webSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  let rec=null,want=false,fails=0,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+  let rec=null,want=false,fails=0,ran=false,quick=0,t0=0,cbP=()=>{},cbF=()=>{},cbS=()=>{};
   function make(){const r=new SR();r.lang='cs-CZ';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
-    r.onstart=()=>{fails=0;cbS({state:'listening'})};
+    r.onstart=()=>{fails=0;ran=true;t0=Date.now();cbS({state:'listening'})};
     r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)cbF({text:x[0].transcript});else interim+=x[0].transcript}if(interim)cbP({text:interim})};
-    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;cbS({state:'idle',reason:'not_granted'})}else if(e.error==='network'){fails++}};
+    // after a session already ran, a refusal means the browser won't restart listening without a tap
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;cbS({state:'idle',reason:ran?'ended':'not_granted'})}else if(e.error==='audio-capture'){want=false;cbS({state:'idle',reason:'nomic'})}else if(e.error==='network'){fails++}};
     // browsers stop listening after a pause or about a minute: start again while the reader wants it
-    r.onend=()=>{if(want&&fails<4){setTimeout(()=>{if(!want)return;try{rec=make();rec.start()}catch(err){want=false;cbS({state:'idle',reason:'ended'})}},150)}else{want=false;cbS({state:'idle',reason:fails>=4?'network':'stopped'})}};
+    r.onend=()=>{quick=t0&&Date.now()-t0<1500?quick+1:0;
+      if(want&&fails<4&&quick<5){setTimeout(()=>{if(!want)return;try{rec=make();rec.start()}catch(err){want=false;cbS({state:'idle',reason:'ended'})}},150)}
+      else{const was=want;want=false;cbS({state:'idle',reason:fails>=4?'network':was?'ended':'stopped'})}};
     return r}
-  return{start(){want=true;fails=0;rec=make();return new Promise((res,rej)=>{try{rec.start();res()}catch(e){want=false;rej(e)}})},
+  return{start(){want=true;fails=0;quick=0;ran=false;rec=make();return new Promise((res,rej)=>{try{rec.start();res()}catch(e){want=false;rej(e)}})},
     stop(){want=false;try{rec&&rec.stop()}catch(e){}return Promise.resolve()},onPartial(f){cbP=f},onFinal(f){cbF=f},onState(f){cbS=f}}}
 function st(t,cls){$('status').textContent=t;$('status').className='status'+(cls?' '+cls:'')}
 function setMic(on){listening=on;$('mic').classList.toggle('live',on);$('mic').querySelector('span').textContent=on?'Poslouchám…':'Čtu nahlas'}
 async function stopMic(){if(dict&&listening){try{await dict.stop()}catch(e){}}setMic(false)}
 $('mic').onclick=()=>{AU.init();
   if(!dict){const w=webSpeech();if(w)wire(w)}
-  if(!dict){st('Tento prohlížeč neumí rozpoznávat řeč. Zkus Safari na iPhonu, nebo Chrome či Edge. Zatím klepej na slova nebo mačkej mezerník.');return}
+  if(!dict){st(navigator.standalone?'Z ikony na ploše iPhone poslouchání nepustí. Otevři Ušáčka v Safari, nebo čti a klepej na tučná slova, zvuky zahrají.':'Tento prohlížeč neumí rozpoznávat řeč. Zkus Safari na iPhonu, nebo Chrome či Edge. Zatím klepej na tučná slova, zvuky zahrají.');return}
   if(listening){stopMic();st('Pauza. Klepni znovu na mikrofon a pokračuj ve čtení.');return}
   const p=dict.start();consumed=0;lastHeard='';if(p&&p.then)p.then(()=>{},err=>{setMic(false);const r=String(err&&(err.code||err.message||err));st(r.includes('not_granted')||r.includes('NotAllowed')?'Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.':'Mikrofon se nepodařilo spustit, zkus to znovu.')});setMic(true);st('Poslouchám, začni číst…')};
 function wire(d){dict=d;
@@ -525,14 +528,16 @@ function wire(d){dict=d;
   d.onFinal(({text})=>{const t=toks(text);if(t.length>consumed)hear(t.slice(consumed));consumed=0});
   d.onState(({state,reason})=>{if(state==='listening'){setMic(true);consumed=0}else if(state==='idle'){setMic(false);
     if(reason==='not_granted')st('Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.');
-    else if(reason==='network')st('Rozpoznávání řeči potřebuje internet. Zkontroluj připojení a klepni znovu na mikrofon.')}})}
+    else if(reason==='network')st('Rozpoznávání řeči potřebuje internet. Zkontroluj připojení a klepni znovu na mikrofon.');
+    else if(reason==='ended')st('Poslouchání se zastavilo. Klepni znovu na „Čtu nahlas“ a čti dál.');
+    else if(reason==='nomic')st('Mikrofon nejde použít. Nepoužívá ho zrovna jiná aplikace? Zatím klepej na tučná slova.')}})}
 // last partial word may still change: use it only for anticipation of the next trigger
 function hearPartialTail(t){if(!t.length)return;const h=t[t.length-1],w=words[pos];if(w&&w.s&&h.length>=3&&w.n.startsWith(h)&&!played.has(pos)){played.add(pos);playW(w)}}
 const inClaude=!!(window.claude&&claude.use);
 if(inClaude)(async()=>{try{const d=await claude.use('dictation');if(d)wire(d)}catch(e){}})();
 else{const w=webSpeech();if(w)wire(w);
   // standalone: work offline after the first visit
-  if('serviceWorker' in navigator&&location.protocol==='https:')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 
 
 /* ---------- WIZARD (pohádka na přání) ---------- */
