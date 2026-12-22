@@ -3,7 +3,7 @@
 const LABELS={vitr:'Vítr',dest:'Déšť',hrom:'Hrom',bum:'Bouchnutí',zvonek:'Zvoneček',kroky:'Kroky',klepani:'Klepání',dvere:'Vrzání dveří',hodiny:'Hodiny',kohout:'Kohout',kdak:'Slepice',haf:'Pes',mnau:'Kočka',bu:'Kráva',chro:'Prasátko',meee:'Koza',pisk:'Myška',ptak:'Ptáci',sova:'Sova',bzz:'Včelka',cvrcek:'Cvrček',voda:'Potůček',kapka:'Kapka',bublani:'Bublání',ohen:'Oheň',krup:'Křupání',sekera:'Sekera',pop:'Puf',tah:'Táhnutí',smich:'Smích',kouzlo:'Kouzlo',housle:'Housličky',buben:'Buben',rolnicky:'Rolničky',koleda:'Koleda',fanfara:'Fanfára',vesele:'Veselá melodie',smutne:'Smutná melodie'};
 let ac,master,dry,wet,noise,pink,vol=0.8;
 // ---- real recordings (Wikimedia Commons, see credits in the app) ----
-const SAMPLES=['dvere','klepani','sekera','kroky','vitr','loop_vitr','loop_vanice','kohout','kdak','meee','sova','hrom','bu','haf','bzz','chro','mnau','ptak','cvrcek','dest','voda','ohen','loop_ptaci','loop_cvrcci','loop_dest','loop_potok','loop_ohen'];
+const SAMPLES=['dvere','klepani','sekera','hodiny','smich','bublani','kapka','krup','bum','kroky','vitr','loop_vitr','loop_vanice','kohout','kdak','meee','sova','hrom','bu','haf','bzz','chro','mnau','ptak','cvrcek','dest','voda','ohen','loop_ptaci','loop_cvrcci','loop_dest','loop_potok','loop_ohen'];
 const RAWS={},BUF={};
 SAMPLES.forEach(n=>{try{RAWS[n]=fetch('sounds/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)}catch(e){RAWS[n]=Promise.resolve(null)}});
 function decodeAll(){SAMPLES.forEach(n=>{if(BUF[n]!==undefined)return;BUF[n]=null;RAWS[n].then(ab=>{if(!ab)return;

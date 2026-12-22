@@ -148,7 +148,7 @@ Vtom se zevnitř ozval skřípavý hlas: „Kdo mi to tu loupe perníček?“ D�
 
 Chvíli bylo ticho. Děti si vydechly a ulomily další kousek. {krup} „Kdo mi to tu loupe perníček?“ ozvalo se zase, tentokrát přísněji. „To fouká větříček,“ řekla Mařenka tenkým hláskem.
 
-{@pernik:jezibaba} Jenže tentokrát se dveře rozletěly {dvere} a na prahu stála stará ježibaba. Měla nos jako zahnutý háček, na bradě bradavici, vlasy jako koudel a oči jí svítily jako dva uhlíky. Opírala se o křivou hůl a za ní v chaloupce syčel kocour. {mnau} Ježibaba se zasmála, {smich} až dětem naskočila husí kůže.
+{@pernik:jezibaba} Jenže tentokrát se dveře rozletěly {dvere} a na prahu stála stará ježibaba. Měla nos jako zahnutý háček, na bradě bradavici, vlasy jako koudel a oči jí svítily jako dva uhlíky. Opírala se o křivou hůl a za ní v chaloupce syčel kocour. {mnau} Ježibaba se zasmála, až dětem naskočila husí kůže.
 
 „Copak, copak, dětičky? Máte hlad? Pojďte dál, u mě se najíte,“ zaskřehotala sladce. Děti nevěděly, co dělat. Venku byla tma a zima, a tak vešly. Ježibaba jim dala mléko a buchty a uložila je do postýlek s peřinami.
 
