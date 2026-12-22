@@ -41,6 +41,7 @@ header h1{font-size:30px}
 header small{display:block;font-size:14px;opacity:.8;font-family:Nunito,system-ui,sans-serif}
 body.reading header{display:none}
 header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #ffffff55}
+header button.hcreate{background:#fbf6ea;color:var(--f);box-shadow:none}
 #stats{font-size:14px;font-weight:700;background:#ffffff1f;padding:6px 12px;border-radius:999px}
 .hmode{display:inline-flex;background:#ffffff1f;border-radius:999px;padding:3px;gap:2px}
 header .hmode button{min-height:32px;padding:0 12px;font-size:14px;box-shadow:none;background:transparent;color:#fbf6ea;display:inline-flex;align-items:center;gap:6px;opacity:.8}
@@ -66,8 +67,7 @@ header .hmode button[aria-pressed="true"]{background:#fbf6ea;color:var(--f);opac
   <div class="hmode" role="group" aria-label="Režim čtení"><button data-hm="phone" aria-pressed="true"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><rect x="1" y="1" width="10" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Jen mobil</button><button data-hm="tv" aria-pressed="false"><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><rect x="1" y="1" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h6M10 13v4" stroke="currentColor" stroke-width="2"/></svg>S monitorem</button></div>
   <button id="install" hidden>Nainstalovat jako aplikaci</button>
   <button id="tvOpen">Promítat na monitor</button>
-  <button id="wishBtn">Pohádka na přání</button>
-  <button id="newStory">Nová pohádka</button>
+  <button id="createBtn" class="hcreate">Vytvořit pohádku</button>
 </header>
 
 <style>
@@ -102,6 +102,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pal button{min-height:40px;padding:0 14px;font-size:15px}
 .pal button.play{background:var(--a);color:#fff;box-shadow:none}
 .pal button.mine{box-shadow:inset 0 0 0 2px var(--f)}
+#wMine button[aria-pressed="true"]{background:var(--f);color:#fff}
 #palMine .del{min-width:40px;padding:0 10px;margin-inline-start:-6px;color:var(--a)}
 #recGo.on{background:var(--a);color:#fff}
 .recbar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0}.recbar i{display:block;height:100%;width:0;background:var(--a);transition:width .2s linear}
@@ -372,16 +373,19 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
 </div></div>
 <div class="ov" id="wishOv" hidden>
   <div class="pan" role="dialog" aria-modal="true" aria-labelledby="wishH">
-    <h2 id="wishH" style="font-size:30px">Pohádka na přání</h2>
-    <p class="note">Vyber hrdinu, místo a co se má stát. Pohádka se pak otevře v editoru, kde ji můžeš ještě upravit a uložit.</p>
+    <h2 id="wishH" style="font-size:30px">Vytvořit pohádku</h2>
+    <p>Vyber hlavní prvky. Pak dostaneš návrh: osnovu (strukturu a děj) a celý text. Obojí se otevře v editoru, kde ho můžeš upravit a uložit.</p>
     <label>Kdo je hrdina?</label><div class="tiles" id="wHero"></div>
     <div class="wrow"><input id="wName" placeholder="Vlastní jméno (nepovinné), třeba Anička" aria-label="Vlastní jméno hrdiny"><select id="wGender" aria-label="Je to kluk, nebo holka?"><option value="">kluk / holka podle hrdiny</option><option value="m">je to kluk</option><option value="f">je to holka</option></select></div>
     <label>Kde se to odehrává?</label><div class="tiles" id="wPlace"></div>
+    <label>Roční období</label><div class="tiles txt" id="wSeason"></div>
+    <label>Pro jaký věk?</label><div class="tiles txt" id="wAge"></div>
     <label>Co se stane?</label><div class="tiles txt" id="wPlot"></div>
     <label>Jak dlouhá?</label><div class="tiles txt" id="wLen"></div>
     <label for="wMoral">Ponaučení</label><select id="wMoral"></select>
+    <div id="wMineBox" hidden><label>Moje zvuky do pohádky</label><p class="note">Vybrané zvuky se v pohádce použijí, každý jednou.</p><div class="pal" id="wMine"></div></div>
     <p class="note" id="wishMsg" aria-live="polite"></p>
-    <div class="acts" style="justify-content:flex-end"><button id="wishCancel">Zrušit</button><button id="wishGen">Vymyslet hned</button><button class="pri" id="wishClaude" hidden>Napsat s Claudem</button></div>
+    <div class="acts" style="justify-content:flex-end"><button id="wishCancel">Zrušit</button><button id="wishBlank">Napsat sám, bez návrhu</button><button class="pri" id="wishGen">Navrhnout pohádku</button><button class="pri" id="wishClaude" hidden>Navrhnout s Claudem</button></div>
   </div>
 </div>
 <div class="ov" id="qzOv" hidden>
@@ -397,6 +401,9 @@ body.night #reader{--bg:#0e1714;--ink:#e9dfc8;--mute:#7f8a84;--card:#16221e;--li
     <h2 id="edH" style="font-size:30px">Nová pohádka</h2>
     <label for="edT">Název</label>
     <input id="edT" placeholder="Jak se jmenuje tvoje pohádka?">
+    <label for="edPlan">Osnova pohádky (struktura a děj)</label>
+    <p class="note">Tahák pro psaní: úvod, postavy, zápletka, cesta, vyvrcholení, konec. Můžeš ho upravit. Při čtení se neukazuje.</p>
+    <textarea id="edPlan" style="min-height:120px" placeholder="Úvod: …&#10;Zápletka: …&#10;Konec: …"></textarea>
     <label for="edMood">Podkres</label><select id="edMood"></select>
     <label for="edX">Text pohádky</label>
     <p class="note">Odstavce odděl prázdným řádkem. Zvuk vložíš tlačítkem níže: objeví se jako {vitr} a slovo před ním bude tučné. Zvuk zahraje, jakmile ho přečteš.</p>
@@ -504,14 +511,14 @@ const scPrev=()=>{$('scPrev').innerHTML=SC.scene(scSpec())};
 ['scBg','scC1','scC2','scC3'].forEach(id=>$(id).onchange=scPrev);
 $('scIns').onclick=()=>{const ta=$('edX'),v=ta.value,p=ta.selectionStart;const st=v.lastIndexOf('\n\n',p-1)+1;const ins='{@'+scSpec()+'} ';const at=st>0?st+1:0;ta.value=v.slice(0,at)+ins+v.slice(at);ta.focus();ta.selectionStart=ta.selectionEnd=p+ins.length};
 let draftQuiz=null;
-function openEditor(s,draft){editing=s||null;if(!draft)draftQuiz=null;$('edH').textContent=s?'Upravit pohádku':'Nová pohádka';$('edT').value=s?s.t:'';$('edX').value=s?s.x:'';$('edQ').value=s?(s.q||[]).join('\n'):'';$('edMood').innerHTML=moodOpts(s?s.mood:'');$('edOv').hidden=false;scPrev();$('edT').focus()}
-$('newStory').onclick=()=>openEditor();
-const fillEditor=st=>{openEditor(null,true);$('edH').textContent='Nová pohádka na přání';$('edT').value=st.t;$('edX').value=st.x;$('edQ').value=(st.q||[]).join('\n');$('edMood').innerHTML=moodOpts(st.mood||'');draftQuiz=st.quiz&&st.quiz.length?st.quiz:null;$('edX').scrollTop=0};
+function openEditor(s,draft){editing=s||null;if(!draft)draftQuiz=null;$('edH').textContent=s?'Upravit pohádku':'Nová pohádka';$('edT').value=s?s.t:'';$('edX').value=s?s.x:'';$('edQ').value=s?(s.q||[]).join('\n'):'';$('edPlan').value=s&&s.plan||'';$('edMood').innerHTML=moodOpts(s?s.mood:'');$('edOv').hidden=false;scPrev();$('edT').focus()}
+let draftAge=null;
+const fillEditor=st=>{openEditor(null,true);$('edH').textContent='Nová pohádka';$('edPlan').value=st.plan||'';draftAge=st.age||null;$('edT').value=st.t;$('edX').value=st.x;$('edQ').value=(st.q||[]).join('\n');$('edMood').innerHTML=moodOpts(st.mood||'');draftQuiz=st.quiz&&st.quiz.length?st.quiz:null;$('edX').scrollTop=0};
 $('edCancel').onclick=()=>$('edOv').hidden=true;
 $('edOv').onclick=e=>{if(e.target.id==='edOv')$('edOv').hidden=true};
 $('edSave').onclick=()=>{const t=$('edT').value.trim()||'Bez názvu',x=$('edX').value.trim();if(!x){$('edX').focus();return}
-  const d=x.replace(/\{[@+-]?[\w,:]+\}/g,'').replace(/\s+/g,' ').slice(0,120)+'…',q=$('edQ').value.split('\n').map(v=>v.trim()).filter(Boolean),o={t,x,d,q,mood:$('edMood').value,cat:'Moje pohádky'};
-  if(draftQuiz&&!editing)o.quiz=draftQuiz;o.u=Date.now();let it=editing;if(it)Object.assign(it,o);else{it={id:'m'+Date.now(),...o};mine.push(it)}draftQuiz=null;LS.set('usacek.mine',mine);SYNC.put(it);$('edOv').hidden=true;renderLib()};
+  const d=x.replace(/\{[@+-]?[\w,:]+\}/g,'').replace(/\s+/g,' ').slice(0,120)+'…',q=$('edQ').value.split('\n').map(v=>v.trim()).filter(Boolean),o={t,x,d,q,plan:$('edPlan').value.trim().slice(0,1500),mood:$('edMood').value,cat:'Moje pohádky'};
+  if(draftQuiz&&!editing)o.quiz=draftQuiz;o.u=Date.now();let it=editing;if(it)Object.assign(it,o);else{it={id:'m'+Date.now(),...o};mine.push(it);if(AGES[draftAge]){ageov[it.id]=draftAge;LS.set('usacek.ageov',ageov);SYNC.meta()}}draftQuiz=null;draftAge=null;LS.set('usacek.mine',mine);SYNC.put(it);$('edOv').hidden=true;renderLib()};
 
 /* ---------- READER ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
@@ -634,29 +641,35 @@ else{const w=webSpeech();if(w)wire(w);
 
 
 /* ---------- WIZARD (pohádka na přání) ---------- */
-const WZ=window.USACEK_WIZARD;let sampler=null;const wSel={hero:'jezek',place:'les',plot:'kamarad',len:'short'};
+const WZ=window.USACEK_WIZARD;let sampler=null;const wSel={hero:'jezek',place:'les',plot:'kamarad',len:'short',season:['zima','zima','jaro','jaro','jaro','leto','leto','leto','podzim','podzim','podzim','zima'][new Date().getMonth()],age:'34'};let wMineSel=new Set();
 function wTiles(el,items,key,pic){el.innerHTML=items.map(([k,label])=>`<button class="tile${wSel[key]===k?' sel':''}" data-k="${k}" aria-pressed="${wSel[key]===k}">${pic?pic(k):''}<span>${esc(label)}</span></button>`).join('');
   el.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;wSel[key]=b.dataset.k;el.querySelectorAll('.tile').forEach(t=>{t.classList.toggle('sel',t===b);t.setAttribute('aria-pressed',t===b)})}}
 function openWish(){wTiles($('wHero'),Object.entries(WZ.HEROES).map(([k,h])=>[k,h.label]),'hero',k=>SC.icon(WZ.HEROES[k].ch));
   wTiles($('wPlace'),Object.entries(WZ.PLACES).map(([k,p])=>[k,p.label]),'place',k=>SC.scene(WZ.PLACES[k].bg));
+  wTiles($('wSeason'),Object.entries(WZ.SEASONS).map(([k,v])=>[k,v.label]),'season');
+  if(AGES[ageF])wSel.age=ageF;wTiles($('wAge'),[['34','3–4 roky'],['56','5–6 let'],['7','7+ let']],'age');
+  $('wMineBox').hidden=!mySounds.length;wMineSel=new Set([...wMineSel].filter(id=>mySounds.some(m=>m.id===id)));
+  $('wMine').innerHTML=mySounds.map(m=>`<button class="mine" data-wm="${m.id}" aria-pressed="${wMineSel.has(m.id)}">${esc(m.label)}</button>`).join('');
   wTiles($('wPlot'),Object.entries(WZ.PLOTS).map(([k,p])=>[k,p.label]),'plot');
   wTiles($('wLen'),[['short','Krátká, asi 5 minut'],['long','Na dobrou noc, asi 10 minut']],'len');
   $('wMoral').innerHTML=Object.entries(WZ.MORALS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-  $('wishMsg').textContent=sampler?'„Napsat s Claudem“ napíše úplně novou pohádku (trvá asi minutu). „Vymyslet hned“ ji poskládá okamžitě z připravených částí.':'Pohádka se poskládá okamžitě z připravených částí.';
+  $('wishMsg').textContent=sampler?'„Navrhnout s Claudem“ napíše úplně novou pohádku (trvá asi minutu). „Navrhnout pohádku“ ji poskládá okamžitě z připravených částí.':'„Navrhnout pohádku“ ji okamžitě poskládá z připravených částí. Pak ji v editoru upravíš.';
   $('wishClaude').hidden=!sampler;$('wishOv').hidden=false}
-const wOpts=()=>({...wSel,name:$('wName').value.trim(),gender:$('wGender').value,moral:$('wMoral').value});
-$('wishBtn').onclick=openWish;
+const wOpts=()=>({...wSel,name:$('wName').value.trim(),gender:$('wGender').value,moral:$('wMoral').value,mine:mySounds.filter(m=>wMineSel.has(m.id)).map(m=>({id:m.id,label:m.label}))});
+$('wMine').onclick=e=>{const b=e.target.closest('[data-wm]');if(!b)return;const id=b.dataset.wm;if(wMineSel.has(id))wMineSel.delete(id);else{wMineSel.add(id);AU.play(id)}b.setAttribute('aria-pressed',wMineSel.has(id))};
+$('createBtn').onclick=openWish;
+$('wishBlank').onclick=()=>{$('wishOv').hidden=true;openEditor();draftAge=wSel.age};
 $('wishCancel').onclick=()=>{if(wAbort)wAbort.abort();$('wishOv').hidden=true};
-$('wishGen').onclick=()=>{const st=WZ.generate(wOpts());$('wishOv').hidden=true;fillEditor(st)};
+$('wishGen').onclick=()=>{const st=WZ.generate(wOpts());st.age=wSel.age;$('wishOv').hidden=true;fillEditor(st)};
 let wAbort=null;
 const wIds=()=>({sounds:Object.keys(SOUNDS),loops:Object.keys(AU.LOOPS),bg:SC.BG,ch:SC.CH.filter(c=>c!=='kase')});
 $('wishClaude').onclick=async()=>{if(!sampler)return;const b=$('wishClaude');b.disabled=true;$('wishGen').disabled=true;wAbort=new AbortController();
   $('wishMsg').textContent='Claude píše pohádku…';
   try{const r=await sampler(WZ.prompt(wOpts(),wIds()),{signal:wAbort.signal,onText:({text})=>{const n=text.split(/\s+/).length;$('wishMsg').textContent=`Claude píše pohádku… ${n} slov`}});
     const raw=(r&&r.text||'').replace(/^```(?:json)?|```$/gm,'').trim();const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
-    const st=WZ.clean(j,wIds());if(!st.x||st.x.length<200)throw new Error('short');st.mood=WZ.PLACES[wSel.place].mood;
+    const st=WZ.clean(j,wIds());if(!st.x||st.x.length<200)throw new Error('short');st.mood=wSel.season==='zima'?'zima':WZ.PLACES[wSel.place].mood;st.age=wSel.age;
     $('wishOv').hidden=true;fillEditor(st)}
-  catch(e){const c=e&&e.code;$('wishMsg').textContent=c==='not_granted'?'Claude tu nemá povolení. Zkus „Vymyslet hned“.':c==='rate_limited'?'Claude je teď vytížený. Zkus to za chvíli, nebo „Vymyslet hned“.':e&&e.name==='AbortError'?'':'Pohádku se nepodařilo dokončit. Zkus to znovu, nebo „Vymyslet hned“.'}
+  catch(e){const c=e&&e.code;$('wishMsg').textContent=c==='not_granted'?'Claude tu nemá povolení. Zkus „Navrhnout pohádku“.':c==='rate_limited'?'Claude je teď vytížený. Zkus to za chvíli, nebo „Navrhnout pohádku“.':e&&e.name==='AbortError'?'':'Pohádku se nepodařilo dokončit. Zkus to znovu, nebo „Navrhnout pohádku“.'}
   finally{b.disabled=false;$('wishGen').disabled=false;wAbort=null}};
 
 /* ---------- QUIZ ---------- */
@@ -675,7 +688,7 @@ $('qzOv').onclick=e=>{if(e.target.id==='qzOv')$('qzOv').hidden=true};
 /* ---------- BACKUP + SYNC ---------- */
 const backup=()=>JSON.stringify({usacek:1,mine,favs,done,quizDone,reads,ageov});
 function mergeIn(d){if(!d||typeof d!=='object')return 0;let n=0;
-  (Array.isArray(d.mine)?d.mine:[]).forEach(r=>{if(!r||typeof r.x!=='string'||typeof r.id!=='string')return;const st={id:String(r.id).slice(0,40),t:String(r.t||'Bez názvu').slice(0,120),x:r.x.slice(0,60000),d:String(r.d||'').slice(0,240),q:(Array.isArray(r.q)?r.q:[]).map(String).slice(0,6),mood:AU.MOODS[r.mood]?r.mood:'',cat:'Moje pohádky',quiz:Array.isArray(r.quiz)?r.quiz:undefined,u:+r.u||0};
+  (Array.isArray(d.mine)?d.mine:[]).forEach(r=>{if(!r||typeof r.x!=='string'||typeof r.id!=='string')return;const st={id:String(r.id).slice(0,40),t:String(r.t||'Bez názvu').slice(0,120),x:r.x.slice(0,60000),d:String(r.d||'').slice(0,240),plan:String(r.plan||'').slice(0,1500),q:(Array.isArray(r.q)?r.q:[]).map(String).slice(0,6),mood:AU.MOODS[r.mood]?r.mood:'',cat:'Moje pohádky',quiz:Array.isArray(r.quiz)?r.quiz:undefined,u:+r.u||0};
     const ex=mine.find(m=>m.id===st.id);if(!ex){mine.push(st);n++}else if((st.u||0)>(ex.u||0)){Object.assign(ex,st);n++}});
   const un=(a,b)=>[...new Set([...a,...(Array.isArray(b)?b.filter(v=>typeof v==='string'):[])])];
   favs=un(favs,d.favs);done=un(done,d.done);quizDone=un(quizDone,d.quizDone);

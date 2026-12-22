@@ -55,10 +55,25 @@ const PLOTS={
  domu:{label:'Cesta domů'},
  kouzlo:{label:'Kouzelný zvoneček'}
 };
+// ---------- seasons ----------
+const SEASONS={jaro:{label:'Jaro',say:['Bylo jaro. Všechno se zelenalo, na mezích kvetly sedmikrásky a ptáci si stavěli hnízda.','Přišlo jaro. Sluníčko už hřálo, z hlíny vykukovaly sněženky a ptáci zpívali od rána.']},
+ leto:{label:'Léto',say:['Bylo léto. Sluníčko hřálo, voněla tráva a večer cvrkali cvrčci.','Bylo teplé léto a dny byly dlouhé, že se ani nechtělo spát.']},
+ podzim:{label:'Podzim',say:['Byl podzim. Listí na stromech zežloutlo a zčervenalo a vítr si s ním hrál.','Přišel podzim. Na stromech dozrávala jablka a ráno bývaly louky stříbrné od rosy.']},
+ zima:{label:'Zima',say:['Byla zima. Napadl čerstvý sníh a mráz kreslil na okna květiny.','Byla zima a všude ležel bílý sníh, měkký jako peřina.']}};
+const SEASON_DESC={zima:{les:'Les byl celý bílý, smrky měly sněhové čepice a ve sněhu byly vidět stopy zvířátek.',dvur:'Na statku bylo zasněženo, ze střech visely rampouchy a ve chlévě bylo od zvířátek teplo.',zahrada:'Zahrada spala pod sněhovou peřinou, na jabloních seděli vrabci a na plotě ležel sníh.',potok:'Potůček u kraje zamrzl, mezi ledovými krajkami ale ještě tiše zurčel.',hrad:'Hrad měl na věžích sněhové čepice a na nádvoří stál velký sněhulák.'},
+ podzim:{les:'V lese to vonělo houbami a pod nohama šustilo barevné listí.',zahrada:'Na zahradě dozrávala jablka a dýně a v trávě ležely spadané hrušky.'}};
+const WINTER=[['Potom se spustil déšť. {+dest} Kapky bubnovaly do listí a cestička se změnila v potůček.','Potom začalo hustě sněžit. Vločky padaly na čepice i na tlapky a cestička zmizela pod sněhem.'],
+ ['Když déšť přestal, {-dest} vykouklo sluníčko a nad krajinou se rozzářila duha.','Když sněžení přestalo, vykouklo sluníčko a sníh se třpytil jako cukr.'],
+ ['pod velký list lopuchu','pod hustý smrk'],['déšť i duha','sněžení i třpytivý sníh'],['na motýly a kytičky','na zasněžené stromy a stopy ve sněhu'],['přes louku','přes zasněženou louku'],
+ ['do trávy pod velký strom','na pařez pod velký strom'],['v trávě malý stříbrný zvoneček','ve sněhu malý stříbrný zvoneček'],['V trávě cvrkali cvrčci {+cvrcci}','Sníh tiše šustil'],['{-cvrcci}',''],
+ ['měkký mech a suchou trávu','suché listí a měkké peří'],['kapky vody na listu','trochu rozpuštěného sněhu'],['roste měkký mech','je závětří pod smrkem']];
+const AGE_TXT={'34':'3–4 let (velmi jednoduchý děj, krátké věty, hodně opakování)','56':'5–6 let','7':'7–9 let (bohatší děj a slovní zásoba)'};
 const MORALS={'':'Bez ponaučení',delit:'Dělit se',bat:'Nebát se',pomahat:'Pomáhat druhým',poslouchat:'Poslouchat rady'};
 
 function generate(o){
-  const hero=HEROES[o.hero]||HEROES.jezek,place=PLACES[o.place]||PLACES.les,plot=o.plot||'kamarad',long=o.len==='long';
+  const season=SEASONS[o.season]?o.season:'';const place0=PLACES[o.place]||PLACES.les,place={...place0};
+  if(SEASON_DESC[season]&&SEASON_DESC[season][o.place])place.desc=[SEASON_DESC[season][o.place]];if(season==='zima'){place.loop='vitr';place.mood='zima'}
+  const hero=HEROES[o.hero]||HEROES.jezek,plot=o.plot||'kamarad',long=o.len==='long';
   const nm=(o.name||'').trim()||hero.name,g=o.name&&o.gender?o.gender:hero.g;const F=forms(nm,g);const v=(m,f)=>g==='m'?m:f;
   const kind=o.name&&(o.hero==='kluk'||o.hero==='holka')?'':hero.kind+' ';
   const hs=place.helpers.filter(h=>h.ch!==hero.ch);const h1=hs[0],h2=hs[1],h3=hs[2]||hs[1];const lost=h1;
@@ -118,36 +133,47 @@ function generate(o){
   // ending + moral
   const M={delit:`A ${F.nom} si od té doby pamatoval${v('','a')}, že když se dělíme, radosti je dvakrát víc.`,bat:`A ${F.nom} si od té doby pamatoval${v('','a')}, že strach je menší, když mu jdeme naproti.`,pomahat:`A ${F.nom} si od té doby pamatoval${v('','a')}, že pomáhat druhým je to nejkrásnější, co můžeme udělat.`,poslouchat:`A ${F.nom} si od té doby pamatoval${v('','a')}, že dobrá rada od kamaráda je k nezaplacení.`,'':''};
   P.push(sc(place.night,hero.ch,h3.ch)+`Večer, když se setmělo, ${v('ležel','ležela')} ${F.nom} v postýlce a ${v('díval','dívala')} se na hvězdy. Bylo to dlouhé a krásné dobrodružství. ${long?`V hlavě ${v('mu','jí')} ještě jednou proběhlo všechno, co se ten den stalo: ${plot==='kamarad'?'hledání kamaráda':plot==='poklad'?'stará mapa a truhlička':plot==='pomoc'?'malý ptáček pod keřem':plot==='domu'?'ztracená cestička':'stříbrný zvoneček'}, kameny v potoce, noc pod smrkem, déšť i duha. A hlavně kamarádi, kteří byli celou dobu s ${v('ním','ní')}. Za oknem tiše šuměl vítr a hvězdy svítily jako malé lucerničky. Někde daleko zahoukala sova, jako by říkala dobrou noc.`:''} ${M[o.moral||'']} A pak sladce usnul${v('','a')}. {vesele}`);
-  const x=P.map(p=>p.replace(/\s+/g,' ').replace(/ ?(\{[+-]?\w+\})([.,!?…“]+)/g,'$2 $1').replace(/ ([.,!?])/g,'$1').trim()).join('\n\n');
+  if(season&&o.place!=='zima')P[1]=pick(SEASONS[season].say)+' '+P[1];
+  // own recorded sounds: each once, spread through the middle of the story
+  const own=(Array.isArray(o.mine)?o.mine:[]).filter(m=>m&&/^u\w+$/.test(m.id)).slice(0,4);const ownAt=[];
+  own.forEach((m,k)=>{const i=Math.max(1,Math.min(P.length-2,1+Math.round((k+1)*(P.length-3)/(own.length+1))));P[i]=P[i].replace(/^((?:\{@[\w,:]+\} )?[^.!?]*[.!?])/,`$1 {${m.id}}`);ownAt.push(`${m.label} (${i+1}. odstavec)`)});
+  let x=P.map(p=>p.replace(/\s+/g,' ').replace(/ ?(\{[+-]?\w+\})([.,!?…“]+)/g,'$2 $1').replace(/ ([.,!?])/g,'$1').trim()).join('\n\n');
+  if(season==='zima'){WINTER.forEach(([a,b])=>{x=x.split(a).join(b)});x=x.replace(/\{([+-])(potok|ptaci|dest|cvrcci)\}/g,'').replace(/\{@(les|dvur|zahrada|potok):/g,'{@zima:').replace(/\{@noc:/g,'{@zimnoc:').replace(/ {2,}/g,' ')}
+  if(season==='podzim')x=x.split('na motýly a kytičky').join('na barevné listí');
+  const CL={kamarad:`najde ztraceného kamaráda a pomůže ${hv(lost,'mu','jí')} ven`,poklad:'najde truhličku s nečekaným pokladem a rozdělí se',pomoc:'postaví ptáčkovi hnízdo a stará se o něj, dokud nevzlétne',domu:'podle dobré rady najde cestu domů',kouzlo:'vybere přání, které udělá radost všem'};
+  const plan=[`Úvod: ${cap(kind+nm)} žije ${place.home}.${season?` Roční období: ${SEASONS[season].label.toLowerCase()}.`:''}`,`Kamarádi: ${h1.kind} ${h1.name}, ${h3.kind} ${h3.name}${long?`, ${h2.kind} ${h2.name}`:''}.`,`Zápletka: ${PLOTS[plot].label}.`,
+    `Cesta: ${nm} se vydá na cestu a potká ${HF(h3).acc} (${h3.kind})${long?`; čeká je potok, noc venku a ${season==='zima'?'sněžení':'déšť'}`:''}.`,`Vyvrcholení: ${nm} ${CL[plot]}.`,'Konec: slavnost s kamarády a usínání pod hvězdami.',
+    ...(o.moral?[`Ponaučení: ${MORALS[o.moral]}.`]:[]),...(ownAt.length?['Moje zvuky: '+ownAt.join(', ')+'.']:[])].join('\n');
   const title=({kamarad:`Jak ${F.nom} hledal${v('','a')} kamaráda`,poklad:`${F.nom} a poklad`,pomoc:`${F.nom} a ptáček`,domu:`Jak ${F.nom} hledal${v('','a')} cestu domů`,kouzlo:`${F.nom} a kouzelný zvoneček`})[plot];
   const quiz=[{q:`Kdo byl hrdinou pohádky?`,o:shuffle([[hero.ch,cap(nm)],...Object.values(HEROES).filter(h=>h.ch!==hero.ch&&!['kluk','holka'].includes(h.ch)).slice(0,2).map(h=>[h.ch,h.label])]),a:0},
     {q:`Kde se pohádka odehrávala?`,o:shuffle([[place.bg,place.label],...Object.values(PLACES).filter(p=>p.bg!==place.bg).slice(0,2).map(p=>[p.bg,p.label])]),a:0},
     {q:`Kdo ${F.dat} cestou pomohl?`,o:shuffle([[h3.ch,cap(h3.kind)],...['krava','sova','kocka','kachna','pes','prase'].filter(c=>c!==h3.ch&&c!==hero.ch).slice(0,2).map(c=>[c,({krava:'Kravička',sova:'Sova',kocka:'Kočička',kachna:'Kachnička',pes:'Pejsek',prase:'Prasátko'})[c]])]),a:0}];
   quiz.forEach(q=>{const c=q.o.find(o=>o._ok);q.a=q.o.indexOf(c);q.o=q.o.map(o=>[o[0],o[1]])});
-  return{t:title,x,d:`Pohádka na přání: ${cap(hero.label)} ${nm} ${place.where}.`,q:[`Co se ti na ${F.dat} nejvíc líbilo?`,`Co bys ${v('mu','jí')} poradil(a) ty?`,`Komu bys chtěl(a) pomoct ty?`],mood:place.mood,quiz}}
+  return{plan,t:title,x,d:`${cap(hero.label)} ${nm} ${place.where}${season?`, ${SEASONS[season].label.toLowerCase()}`:''}.`,q:[`Co se ti na ${F.dat} nejvíc líbilo?`,`Co bys ${v('mu','jí')} poradil(a) ty?`,`Komu bys chtěl(a) pomoct ty?`],mood:place.mood,quiz}}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
 function shuffle(arr){arr[0]._ok=true;for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
 
 // ---------- prompt for Claude ----------
 function prompt(o,ids){const hero=HEROES[o.hero],place=PLACES[o.place],nm=(o.name||'').trim()||hero.name;
-  return `Napiš originální českou pohádku pro děti 3–8 let na předčítání nahlas.
-Hrdina: ${hero.kind} jménem ${nm}${o.gender?` (${o.gender==='f'?'dívka':'chlapec'})`:''}. Místo: ${place.label}. Děj: ${PLOTS[o.plot].label}.${o.moral?` Ponaučení: ${MORALS[o.moral]}.`:''}
+  const own=(Array.isArray(o.mine)?o.mine:[]).filter(m=>m&&/^u\w+$/.test(m.id)).slice(0,4);
+  return `Napiš originální českou pohádku pro děti ${AGE_TXT[o.age]||'3–8 let'} na předčítání nahlas.
+Hrdina: ${hero.kind} jménem ${nm}${o.gender?` (${o.gender==='f'?'dívka':'chlapec'})`:''}. Místo: ${place.label}.${SEASONS[o.season]?` Roční období: ${SEASONS[o.season].label} (ať tomu odpovídá příroda, počasí i obrázky).`:''} Děj: ${PLOTS[o.plot].label}.${o.moral?` Ponaučení: ${MORALS[o.moral]}.`:''}
 Délka: ${o.len==='long'?'950–1100 slov (asi 10 minut čtení)':'450–550 slov (asi 5 minut čtení)'}. Bez násilí a strašení, laskavý tón, dobrý konec, krátké věty, hodně přímé řeči.
 
 Do textu vkládej značky:
-- krátký zvuk {id} hned za slovo, ke kterému patří, zhruba jeden na 40 slov. Povolená id: ${ids.sounds.join(', ')}
+- krátký zvuk {id} hned za slovo, ke kterému patří, zhruba jeden na 40 slov. Povolená id: ${ids.sounds.filter(i=>i[0]!=='u').join(', ')}${own.length?`\n- vlastní nahrané zvuky (id = co je slyšet), každý použij jednou tam, kde se hodí: ${own.map(m=>`${m.id} = ${m.label}`).join('; ')}`:''}
 - dlouhý zvuk {+id} začne, {-id} ho o 3–5 vět dál nechá doznít. Povolená id: ${ids.loops.join(', ')}. Použij 1–3.
 - obrázek scény {@pozadi:postava,postava} na začátek odstavce, kde začíná nová scéna, 6–10× za pohádku, max 3 postavy. Pozadí: ${ids.bg.join(', ')}. Postavy: ${ids.ch.join(', ')}. Hrdinu kresli jako "${hero.ch}".
 Odstavce odděl prázdným řádkem. Nic jiného než tyto značky nepoužívej.
 
 Vrať POUZE JSON bez dalšího textu:
-{"t":"název","d":"popis jednou větou","q":["3 otázky k povídání"],"x":"text pohádky se značkami","quiz":[{"q":"otázka","o":[["id obrázku z postav nebo pozadí","popisek"],["...","..."],["...","..."]],"a":index správné odpovědi}]} — quiz má 3 otázky.`}
+{"plan":"osnova: 5–7 řádků oddělených \\n (úvod, postavy, zápletka, cesta, vyvrcholení, konec)","t":"název","d":"popis jednou větou","q":["3 otázky k povídání"],"x":"text pohádky se značkami","quiz":[{"q":"otázka","o":[["id obrázku z postav nebo pozadí","popisek"],["...","..."],["...","..."]],"a":index správné odpovědi}]} — quiz má 3 otázky.`}
 function clean(st,ids){const S=new Set(ids.sounds),L=new Set(ids.loops),B=new Set(ids.bg),C=new Set(ids.ch);
   let x=String(st.x||'').replace(/\{([+-]?)(\w+)\}/g,(m,s,id)=>s?(L.has(id)?m:''):(S.has(id)?m:''));
   x=x.replace(/\{@([\w,:]+)\}/g,(m,spec)=>{const[b,l]=spec.split(':');if(!B.has(b))return'';return'{@'+b+':'+(l||'').split(',').filter(c=>C.has(c)).slice(0,3).join(',')+'}'});
   const open={};x.replace(/\{([+-])(\w+)\}/g,(m,s,id)=>{open[id]=(open[id]||0)+(s==='+'?1:-1)});
   Object.entries(open).forEach(([id,n])=>{if(n>0)x+=` {-${id}}`});
   const quiz=Array.isArray(st.quiz)?st.quiz.filter(q=>q&&q.q&&Array.isArray(q.o)&&q.o.length>=2&&Number.isInteger(q.a)&&q.a<q.o.length).map(q=>({q:String(q.q),o:q.o.slice(0,3).map(o=>[B.has(o[0])||C.has(o[0])?o[0]:'t:'+o[0],String(o[1]||o[0])]),a:q.a})).slice(0,3):[];
-  return{t:String(st.t||'Pohádka na přání').slice(0,80),d:String(st.d||'').slice(0,200),q:(Array.isArray(st.q)?st.q:[]).map(String).slice(0,4),x,quiz}}
-window.USACEK_WIZARD={HEROES,PLACES,PLOTS,MORALS,generate,prompt,clean,forms};
+  return{plan:String(Array.isArray(st.plan)?st.plan.join('\n'):st.plan||'').slice(0,1500),t:String(st.t||'Pohádka na přání').slice(0,80),d:String(st.d||'').slice(0,200),q:(Array.isArray(st.q)?st.q:[]).map(String).slice(0,4),x,quiz}}
+window.USACEK_WIZARD={SEASONS,HEROES,PLACES,PLOTS,MORALS,generate,prompt,clean,forms};
 })();
