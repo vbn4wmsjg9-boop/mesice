@@ -34,6 +34,6 @@ Pohádky jsou převyprávěné lidové náměty a vlastní příběhy.
 
 ## Obrázky na monitoru
 
-Na počítači otevři Měsíčka a klikni na **Promítat na monitor** (nebo přidej na konec adresy `?platno`). Monitor ukáže čtyřmístný kód. Na mobilu otevři pohádku, klepni na **Monitor** a kód zadej. Monitor pak podle čtení přepíná velké obrázky scén.
+Na počítači otevři Měsíčka a klikni na **Promítat na monitor** (nebo přidej na konec adresy `?platno`). Monitor ukáže QR kód a čtyřmístný kód. Stačí QR kód vyfotit iPhonem a klepnout na odkaz, nebo v pohádce klepnout na **Monitor** a kód napsat. Monitor pak podle čtení přepíná velké obrázky scén.
 
-Spojení zajišťuje knihovna [PeerJS](https://peerjs.com) (licence MIT, soubor `peerjs.min.js`) přes její veřejný spojovací server. Mezi mobilem a monitorem se posílá jen název pohádky, seznam scén a číslo slova, u kterého se čte. Žádný zvuk z mikrofonu ani text pohádky.
+Spojení zajišťuje knihovna [PeerJS](https://peerjs.com) (licence MIT, soubor `peerjs.min.js`); QR kód kreslí knihovna qrcode-generator od Kazuhiko Arase (licence MIT, soubor `qrcode.min.js`) přes její veřejný spojovací server. Mezi mobilem a monitorem se posílá jen název pohádky, seznam scén a číslo slova, u kterého se čte. Žádný zvuk z mikrofonu ani text pohádky.

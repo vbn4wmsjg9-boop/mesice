@@ -55,6 +55,7 @@ header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #f
   <button id="wishBtn">Pohádka na přání</button>
   <button id="newStory">Nová pohádka</button>
 </header>
+<div id="tvNote" class="tvnote" role="status" hidden></div>
 
 <style>
 #lib{padding:24px max(16px,calc(50% - 600px)) 40px}
@@ -187,6 +188,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pan .pal button{min-height:36px;font-size:14px}
 @media (pointer:coarse){#tvOpen{display:none}}
 #tvBtn.on{background:var(--f);color:#fbf6ea}
+.tvnote{max-width:1200px;margin:0 auto 12px;padding:12px 18px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--f);font-weight:700}
 #tvCode{font-size:28px;letter-spacing:.2em;text-align:center;max-width:220px}
 </style>
 <div class="ov" id="detOv" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="det">
@@ -645,13 +647,18 @@ $('tvOpen').onclick=()=>{location.href=location.pathname+'?platno'};
 function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('tvBtn').textContent=on?'Monitor ✓':'Monitor';
   $('tvOff').hidden=!(on||s==='lost');$('tvGo').hidden=on;$('tvGo').disabled=s==='wait';if(text!=null)$('tvMsg').textContent=text;
   if(on&&!$('tvOv').hidden)setTimeout(()=>{$('tvOv').hidden=true},1200);
-  if(s==='lost'&&!$('reader').hidden)st('Spojení s monitorem se přerušilo. Klepni na „Monitor“ a připoj se znovu.')}
+  if(s==='lost'&&!$('reader').hidden)st('Spojení s monitorem se přerušilo. Klepni na „Monitor“ a připoj se znovu.');
+  const nt=on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo.':tvAuto&&text?text:'';
+  $('tvNote').textContent=nt;$('tvNote').hidden=!nt}
+let tvAuto=false;
 TV.onState(tvUi);
 $('tvBtn').onclick=()=>{if(!$('tvCode').value)$('tvCode').value=TV.lastCode();$('tvMsg').textContent=TV.state==='on'?'Monitor je připojený.':'';tvUi(TV.state);$('tvOv').hidden=false;if(TV.state!=='on')setTimeout(()=>$('tvCode').focus(),50)};
 $('tvClose').onclick=()=>{$('tvOv').hidden=true};
 $('tvGo').onclick=()=>TV.connect($('tvCode').value);
 $('tvCode').onkeydown=e=>{if(e.key==='Enter')TV.connect($('tvCode').value)};
 $('tvOff').onclick=()=>TV.disconnect();
+// opened from the QR code on the monitor: connect straight away
+{const c=new URLSearchParams(location.search).get('tv');if(c&&!TV.isScreen){try{history.replaceState(null,'',location.pathname)}catch(e){}tvAuto=true;$('tvCode').value=c;TV.connect(c)}}
 
 applyPrefs();renderLib();
 }

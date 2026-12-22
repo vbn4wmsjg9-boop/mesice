@@ -29,6 +29,11 @@ function screen(){
 .tvInfo h1{font-family:Fredoka,Nunito,sans-serif;font-size:64px;margin:.2em 0 0;color:#f6dc8c}
 .tvInfo p{margin:.5em auto;max-width:34em;opacity:.9}
 .tvCode{font:700 120px/1.1 Fredoka,Nunito,sans-serif;letter-spacing:.12em;color:#fff;margin:.2em 0}
+.tvPair{display:flex;gap:56px;align-items:center;justify-content:center;flex-wrap:wrap}
+.tvQr{background:#fff;padding:12px;border-radius:18px;line-height:0}
+.tvQr:empty{display:none}
+.tvQr svg{width:220px;height:220px}
+.tvOr{font-size:18px;opacity:.75;max-width:17em;margin:0 auto}
 .tvMsg{min-height:1.6em;color:#f6dc8c}
 .tvBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 #tv button{font:inherit;font-size:18px;border:0;border-radius:999px;padding:12px 22px;background:#f3ecdc;color:#1f4d43;cursor:pointer}
@@ -55,7 +60,7 @@ function screen(){
   const tv=document.createElement('div');tv.id='tv';
   tv.innerHTML=`<div class="tvL"></div><div class="tvL"></div><div class="tvSky"></div><div class="tvDim"></div>
 <div class="tvTitle"></div><div class="tvBar"><i></i></div><div class="tvConn"></div>
-<div class="tvInfo"><div>${moon}<h1>Měsíček</h1><p class="tvLead">Připravuji kód…</p><div class="tvCode">&nbsp;</div><p class="tvMsg"></p>
+<div class="tvInfo"><div>${moon}<h1>Měsíček</h1><p class="tvLead">Připravuji kód…</p><div class="tvPair"><div class="tvQr"></div><div><div class="tvCode">&nbsp;</div><div class="tvOr tvHow"></div></div></div><p class="tvMsg"></p>
 <div class="tvBtns"><button class="tvFs">Celá obrazovka</button><button class="g tvBack">Zpět do knihovny</button></div></div></div>
 <div class="tvTools"><button class="g tvFs">Celá obrazovka</button><button class="g tvDark">Ztlumit obraz</button></div>`;
   document.body.appendChild(tv);
@@ -94,11 +99,16 @@ function screen(){
     else if(m.t==='pos'){if(nightOn&&story&&(m.p|0)<story.n)dawn();setPos(m.p|0);if(m.p>0&&!nightOn)title.classList.remove('tvOn')}
     else if(m.t==='end'){bar.style.width='100%';night();flashTitle('Dobrou noc')}
     else if(m.t==='lib'){story=null;if(!nightOn)flashTitle('Vybíráme pohádku…')}}
+  // QR code with a link that opens Měsíček on the phone and connects to this monitor
+  let qrP=null;
+  function qr(c){(qrP||(qrP=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='qrcode.min.js';sc.onload=res;sc.onerror=()=>{qrP=null;rej()};document.head.appendChild(sc)})))
+    .then(()=>{const g=window.qrcode(0,'M');g.addData(location.origin+location.pathname+'?tv='+c);g.make();q('.tvQr').innerHTML=g.createSvgTag({cellSize:6,margin:0,scalable:true})}).catch(()=>{q('.tvQr').innerHTML='';lead.textContent='Na mobilu otevři pohádku, klepni na „Monitor“ a zadej tento kód:';q('.tvHow').textContent=''})}
   function newCode(){return String(Math.floor(1000+Math.random()*9000))}
   async function start(){let Peer;try{Peer=await lib()}catch(e){lead.textContent='Nepodařilo se načíst spojení. Je počítač připojený k internetu?';setTimeout(start,5000);return}
     code=sessionStorage.getItem('mesicek.tvcode')||newCode();
     peer=new Peer(PREFIX+code,popts());
-    peer.on('open',()=>{sessionStorage.setItem('mesicek.tvcode',code);codeEl.textContent=code;lead.textContent='Na mobilu otevři pohádku, klepni na „Monitor“ a zadej tento kód:';msg.textContent=''});
+    peer.on('open',()=>{sessionStorage.setItem('mesicek.tvcode',code);codeEl.textContent=code;msg.textContent='';
+      lead.textContent='Namiř fotoaparát iPhonu na QR kód a klepni na odkaz, který se objeví.';q('.tvHow').textContent='Nebo v pohádce klepni na „Monitor“ a napiš tento kód.';qr(code)});
     peer.on('connection',c=>{c.on('open',()=>{if(conn&&conn!==c)try{conn.close()}catch(e){}conn=c;connEl.textContent='Mobil připojen';
         if(!story)showInfo(true,'Mobil je připojený. Otevři na něm pohádku.');keepAwake()});
       c.on('data',d=>{if(c===conn)onData(d)});
