@@ -150,6 +150,7 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 <li><b>Včelka:</b> <a href="https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg">Bombus buzz.ogg</a>, Mysid, volné dílo</li>
 <li><b>Cvrček, cvrčci v noci:</b> <a href="https://commons.wikimedia.org/wiki/File:Field_cricket_Gryllus_pennsylvanicus.ogg">Field cricket Gryllus pennsylvanicus.ogg</a>, Thatcher, CC BY-SA 3.0</li>
 <li><b>Vrzání dveří:</b> <a href="https://commons.wikimedia.org/wiki/File:Squeaky_door.ogg">Squeaky door.ogg</a>, leonmire (pdsounds.org), volné dílo</li>
+<li><b>Sekera:</b> zvuk z videa <a href="https://commons.wikimedia.org/wiki/File:Bucking,_splitting_and_stacking_logs_for_firewood_in_K%C3%B5rvemaa,_Estonia_(October_2022).webm">Bucking, splitting and stacking logs for firewood in Kõrvemaa, Estonia (October 2022)</a>, Sillerkiil, CC BY-SA 4.0 (vystřiženy tři údery)</li>
 <li><b>Klepání:</b> <a href="https://commons.wikimedia.org/wiki/File:Knocking_on_wood_or_door.ogg">Knocking on wood or door.ogg</a>, stephan (pdsounds.org), volné dílo</li>
 <li><b>Kroky:</b> <a href="https://commons.wikimedia.org/wiki/File:ZapSibAudio-Steps.ogg">ZapSibAudio-Steps.ogg</a>, MaksimPinigin, CC BY-SA 4.0</li>
 <li><b>Vítr:</b> <a href="https://commons.wikimedia.org/wiki/File:Wind_in_Swedish_pine_forest_at_25_mps.ogg">Wind in Swedish pine forest at 25 mps.ogg</a>, W.carter, CC BY-SA 4.0</li>
@@ -525,15 +526,17 @@ $('mic').onclick=()=>{AU.init();
   if(listening){stopMic();st('Pauza. Klepni znovu na mikrofon a pokračuj ve čtení.');return}
   const p=dict.start();consumed=0;lastHeard='';if(p&&p.then)p.then(()=>{},err=>{setMic(false);const r=String(err&&(err.code||err.message||err));st(r.includes('not_granted')||r.includes('NotAllowed')?'Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.':'Mikrofon se nepodařilo spustit, zkus to znovu.')});setMic(true);st('Poslouchám, začni číst…')};
 function wire(d){dict=d;
-  d.onPartial(({text})=>{const t=toks(text);if(t.length-1>consumed){hear(t.slice(consumed,t.length-1));consumed=t.length-1}hearPartialTail(t);st('Slyším: '+text,'heard')});
+  d.onPartial(({text})=>{const t=toks(text);if(t.length<consumed)consumed=t.length;if(t.length-1>consumed){hear(t.slice(consumed,t.length-1));consumed=t.length-1}if(hearTail(t))consumed=t.length;st('Slyším: '+text,'heard')});
   d.onFinal(({text})=>{const t=toks(text);if(t.length>consumed)hear(t.slice(consumed));consumed=0});
   d.onState(({state,reason})=>{if(state==='listening'){setMic(true);consumed=0}else if(state==='idle'){setMic(false);
     if(reason==='not_granted')st('Mikrofon nebyl povolen. Povol ho v nastavení prohlížeče, nebo čti s klepáním na slova.');
     else if(reason==='network')st('Rozpoznávání řeči potřebuje internet. Zkontroluj připojení a klepni znovu na mikrofon.');
     else if(reason==='ended')st('Poslouchání se zastavilo. Klepni znovu na „Čtu nahlas“ a čti dál.');
     else if(reason==='nomic')st('Mikrofon nejde použít. Nepoužívá ho zrovna jiná aplikace? Zatím klepej na tučná slova.')}})}
-// last partial word may still change: use it only for anticipation of the next trigger
-function hearPartialTail(t){if(!t.length)return;const h=t[t.length-1],w=words[pos];if(w&&w.s&&h.length>=3&&w.n.startsWith(h)&&!played.has(pos)){played.add(pos);playW(w)}}
+// the last partial word may still change, but waiting for the next word makes reading feel slow:
+// accept it at once when it clearly starts one of the next three words of the text
+function hearTail(t){if(!t.length||pos>=words.length)return false;const h=t[t.length-1];if(h.length<3)return false;
+  for(let j=pos;j<Math.min(words.length,pos+3);j++){const n=words[j].n;if(n===h||(h.length>=4&&similar(n,h))||(n.length>h.length&&n.startsWith(h))){advanceTo(j);miss=0;lastHeard=h;return true}}return false}
 const inClaude=!!(window.claude&&claude.use);
 if(inClaude)(async()=>{try{const d=await claude.use('dictation');if(d)wire(d)}catch(e){}})();
 else{const w=webSpeech();if(w)wire(w);
