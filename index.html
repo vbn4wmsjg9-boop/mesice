@@ -55,7 +55,6 @@ header button{background:transparent;color:#fbf6ea;box-shadow:inset 0 0 0 2px #f
   <button id="wishBtn">Pohádka na přání</button>
   <button id="newStory">Nová pohádka</button>
 </header>
-<div id="tvNote" class="tvnote" role="status" hidden></div>
 
 <style>
 #lib{padding:24px max(16px,calc(50% - 600px)) 40px}
@@ -88,6 +87,12 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .empty{color:var(--mute);padding:20px 0}
 </style>
 <main id="lib">
+  <div class="modebar" role="group" aria-label="Jak budeš číst">
+    <span class="ml">Jak budeš číst?</span>
+    <button data-mode="phone" aria-pressed="true">Jen mobil</button>
+    <button data-mode="tv" aria-pressed="false">Mobil + obrázky na monitoru</button>
+  </div>
+  <div id="tvNote" class="tvnote" hidden><span id="tvNoteT" role="status"></span><button class="pri" id="tvConnectLib" hidden>Připojit monitor</button></div>
   <section class="hero">
     <div>
       <h2>Čti nahlas, Měsíček zahraje zbytek.</h2>
@@ -189,6 +194,9 @@ h2.sec{font-size:28px;margin:34px 0 10px}
 .pan .pal button{min-height:36px;font-size:14px}
 @media (pointer:coarse){#tvOpen{display:none}}
 #tvBtn.on{background:var(--f);color:#fbf6ea}
+.modebar{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:0 0 14px;max-width:720px}.modebar .ml{font-weight:700;margin-inline-end:4px}.modebar button{padding:6px 14px;line-height:1.2}
+@media(max-width:600px){.modebar{grid-template-columns:1fr 1fr}.modebar .ml{grid-column:1/-1}}
+.tvnote{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.tvnote[hidden]{display:none}.tvnote span{flex:1 1 220px}
 .tvnote{max-width:1200px;margin:0 auto 12px;padding:12px 18px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--f);font-weight:700}
 .pan .tvchk{display:flex;gap:10px;align-items:center;font-weight:600}.pan .tvchk input{width:auto;transform:scale(1.4)}
 #tvCode{font-size:28px;letter-spacing:.2em;text-align:center;max-width:220px}
@@ -474,6 +482,7 @@ function openStory(id){cur=all().find(s=>s.id===id);if(!cur)return;AU.stopAllLoo
   $('mood').innerHTML=moodOpts('');$('mood').value='';AU.stopAmbient();
   $('lib').hidden=true;$('reader').hidden=false;document.body.classList.add('reading');window.scrollTo(0,0);
   reset(LS.get('usacek.pos',{})[id]||0,true);AU.init();
+  if(readMode==='tv'&&TV.state!=='on'&&TV.state!=='wait'&&!tvAsked&&!TV.isScreen){tvAsked=true;setTimeout(()=>$('tvBtn').click(),300)}
   TV.story({id:cur.id,title:cur.t,n:words.length,p:pos,sc:paras.reduce((o,p)=>{if(p.scene&&p.length)o.push([p[0].i,p.scene]);if(p.after&&p.length)o.push([p[p.length-1].i+1,p.after]);return o},[])});
   st(cur.mood?`Tip: zapni dole podkres „${AU.MOODS[cur.mood]}“. Pak klepni na „Čtu nahlas“ a začni číst.`:'Klepni na „Čtu nahlas“ a začni číst. Nebo klepni na tučné slovo, zahraje zvuk.')}
 function reset(p,jump){pos=p||0;played=new Set();for(let k=0;k<pos;k++)played.add(k);consumed=0;miss=0;paint(jump)}
@@ -651,17 +660,25 @@ function tvUi(s,text){const on=s==='on';$('tvBtn').classList.toggle('on',on);$('
   $('tvOff').hidden=!(on||s==='lost');$('tvGo').hidden=on;$('tvGo').disabled=s==='wait';if(text!=null)$('tvMsg').textContent=text;
   if(on&&!$('tvOv').hidden)setTimeout(()=>{$('tvOv').hidden=true},1200);
   if(s==='lost'&&!$('reader').hidden)st('Spojení s monitorem se přerušilo. Klepni na „Monitor“ a připoj se znovu.');
-  const nt=on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo.':tvAuto&&text?text:'';
-  $('tvNote').textContent=nt;$('tvNote').hidden=!nt}
+  const tvm=readMode==='tv';
+  const nt=!tvm?'':on?'Monitor je připojený. Vyber pohádku a obrázky se ukážou na monitoru.':s==='wait'?'Připojuji monitor…':s==='lost'?'Spojení s monitorem se přerušilo. Klepni na „Připojit monitor“.':tvAuto&&text?text:'Monitor zatím není připojený. Na počítači klikni na „Promítat na monitor“ a QR kód vyfoť iPhonem, nebo klepni na „Připojit monitor“.';
+  $('tvNoteT').textContent=nt;$('tvNote').hidden=!nt;$('tvConnectLib').hidden=!tvm||on;$('tvBtn').hidden=!tvm}
+// reading mode: phone only, or phone + pictures on the computer monitor
+let readMode=LS.get('usacek.mode','phone'),tvAsked=false;
+function setMode(m){readMode=m==='tv'?'tv':'phone';LS.set('usacek.mode',readMode);
+  document.querySelectorAll('[data-mode]').forEach(b=>{const o=b.dataset.mode===readMode;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});
+  if(readMode==='phone'&&TV.state!=='off'){$('tvOv').hidden=true;TV.disconnect()}tvUi(TV.state)}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 let tvAuto=false;
-TV.onState(tvUi);TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
+TV.onState(tvUi);setMode(readMode);TV.attachAudio(AU);$('tvSnd').checked=TV.route;$('tvSnd').onchange=e=>TV.setRoute(e.target.checked);
 $('tvBtn').onclick=()=>{if(!$('tvCode').value)$('tvCode').value=TV.lastCode();$('tvMsg').textContent=TV.state==='on'?'Monitor je připojený.':'';tvUi(TV.state);$('tvOv').hidden=false;if(TV.state!=='on')setTimeout(()=>$('tvCode').focus(),50)};
+$('tvConnectLib').onclick=()=>$('tvBtn').click();
 $('tvClose').onclick=()=>{$('tvOv').hidden=true};
 $('tvGo').onclick=()=>TV.connect($('tvCode').value);
 $('tvCode').onkeydown=e=>{if(e.key==='Enter')TV.connect($('tvCode').value)};
 $('tvOff').onclick=()=>TV.disconnect();
 // opened from the QR code on the monitor: connect straight away
-{const c=new URLSearchParams(location.search).get('tv');if(c&&!TV.isScreen){try{history.replaceState(null,'',location.pathname)}catch(e){}tvAuto=true;$('tvCode').value=c;TV.connect(c)}}
+{const c=new URLSearchParams(location.search).get('tv');if(c&&!TV.isScreen){try{history.replaceState(null,'',location.pathname)}catch(e){}tvAuto=true;setMode('tv');$('tvCode').value=c;TV.connect(c)}}
 
 applyPrefs();renderLib();
 }
